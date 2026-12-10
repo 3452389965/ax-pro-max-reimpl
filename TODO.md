@@ -5,6 +5,22 @@
 
 ## P1 协议层
 
+- [x] **T14 资源容器定性**（2026-12-11）
+  - 产物：`analysis/tools/axres.py`、`analysis/out/axres_report.txt`、
+    `analysis/out/axres_index.csv`、`PROTOCOL.md` §10
+  - 结论：`__AXPAD` = 8,032,256 B 密文 + 8,511,488 B 零填充；
+    `__ax_manifest` 索引 1309 条（id `0x5d06..0x6222`），每条 32 B 头 + ~2 KB 密文载荷；
+    `__axseal.build` / `__axresid` 与 KV 请求的 `build` / `resource_id` 同值；
+    资源面对 `__AXPAD`/`__AXCONST`/`__AXOLD` 的静态 ADRP 引用为 0（走 dyld 自省 + dlsym）
+  - 验收：脚本可复跑，输出稳定
+
+- [ ] **T15 抓一次授权会话的 KV**（BLOCKED：设备 USB 已断，`usbmux list` 返回 `[]`）
+  - 前置：手机 Wi-Fi HTTP 代理指向 `192.168.1.6:8080`，装 mitmproxy CA 并开全信任
+  - 产物：`dist/kv/*_kv_*.json`（addon 自动 base64 解码 `KVRESP-V1` / `KVLAUNCH-V1`）
+  - 备选：先拉容器 `Library/Preferences/com.opus.axpro.public160.plist`，
+    看原版是否把 KV 明文缓存进 UserDefaults
+  - 验收：拿到 7 个页签的文案/图标键，替换 `AXMenuModel.makeDefaultPages()` 的占位行
+
 - [x] **T1 反编译授权面函数**
   - 产物：`analysis/out/decomp_at.txt`、`decomp_kv.txt`、`ptr_scan2.txt`
   - 锚点：`FUN_10111ae34`（probe 构造）、`FUN_10111b3a8`（probe 校验）、
@@ -88,3 +104,17 @@
 | 设备未越狱 | iOS 18.1 无法跑内核/HID | T9/T10 |
 | 无原版运行时日志 | 原版首屏/菜单截图、启动日志 | T6 像素对比、T11 差分 |
 | 服务端不可依赖 | 原版 `spacex.xiaoyu.blog` 不可控 | 用 Mock 替代，已实现 |
+| 无已砸壳的王者荣耀 IPA | `cryptid = 0` 的 `com.tencent.smoba` 包 | T17 真机注入验证 |
+
+## 2026-12-11 新增
+
+- [x] **T16 跨应用悬浮窗（PiP）**
+  - 产物：`reimpl/Sources/AXApp/AXPiPOverlay.swift`、`dist/AXProMax-pip.ipa`
+  - 验收：桌面（`dist/p-09.png`）与王者荣耀加载画面（`dist/p-10.png`）之上均可见
+  - 限制：视频窗口形态，非图标；控件仅播放/暂停/快进
+- [x] **T17 注入层（真悬浮图标）**
+  - 产物：`reimpl/app/GameHook/AXGameHook.m`、`analysis/tools/inject_dylib.py`、
+    `analysis/tools/ipa_inject.py`、`dist/AXProMax-injected.ipa`
+  - 验收：`dylib loaded pid=2528` / `overlay installed level=3000`，
+    截图 `dist/i-04.png`、`dist/i-05.png`
+  - 待办：拿已砸壳的 `com.tencent.smoba` 包，跑 `ipa_inject.py` 后真机验证

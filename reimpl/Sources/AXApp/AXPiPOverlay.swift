@@ -20,7 +20,7 @@ import os
 public final class AXPiPOverlay: NSObject {
     public static let shared = AXPiPOverlay()
 
-    private static let frameSize = CGSize(width: 320, height: 320)
+    private static let frameSize = CGSize(width: 160, height: 160)
     private static let framesPerSecond: Double = 8
     private static let pageCount = 7
     private static let pageTitles = ["主要", "技能", "相机", "辅助", "装备", "自定义", "信息"]
@@ -290,72 +290,33 @@ public final class AXPiPOverlay: NSObject {
                 cg.fill(bounds)
             }
 
-            let ring = CGRect(x: size.width / 2 - 46, y: 54, width: 92, height: 92)
-            cg.setStrokeColor(UIColor(red: 0.35, green: 0.78, blue: 1, alpha: 0.85).cgColor)
-            cg.setLineWidth(2)
-            cg.strokeEllipse(in: ring)
+            // 画成一颗球：整帧就是圆面，窗口圆角会把四角切掉，视觉上接近悬浮球。
+            let inset: CGFloat = 4
+            let ball = bounds.insetBy(dx: inset, dy: inset)
+            cg.setFillColor(UIColor(red: 0.06, green: 0.09, blue: 0.13, alpha: 1).cgColor)
+            cg.fillEllipse(in: ball)
+            cg.setStrokeColor(UIColor(red: 0.35, green: 0.78, blue: 1, alpha: 0.9).cgColor)
+            cg.setLineWidth(3)
+            cg.strokeEllipse(in: ball)
 
             let paragraph = NSMutableParagraphStyle()
             paragraph.alignment = .center
             ("AX" as NSString).draw(
-                in: CGRect(x: ring.minX, y: ring.minY + 26, width: ring.width, height: 40),
+                in: CGRect(x: ball.minX, y: ball.midY - 17, width: ball.width, height: 34),
                 withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 34, weight: .heavy),
+                    .font: UIFont.systemFont(ofSize: 30, weight: .heavy),
                     .foregroundColor: UIColor(red: 0.55, green: 0.86, blue: 1, alpha: 1),
                     .paragraphStyle: paragraph
                 ]
             )
 
-            ("AX Pro Max" as NSString).draw(
-                in: CGRect(x: 0, y: 160, width: size.width, height: 24),
-                withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 17, weight: .semibold),
-                    .foregroundColor: UIColor.white,
-                    .paragraphStyle: paragraph
-                ]
-            )
-
-            let status = paused ? "已暂停 · 点播放继续" : "运行中 · 纯本地"
-            (status as NSString).draw(
-                in: CGRect(x: 0, y: 186, width: size.width, height: 20),
-                withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 12, weight: .regular),
-                    .foregroundColor: UIColor(white: 0.72, alpha: 1),
-                    .paragraphStyle: paragraph
-                ]
-            )
-
-            let pageTitle = Self.pageTitles[max(0, min(Self.pageTitles.count - 1, page))]
-            ("第 \(page + 1)/\(Self.pageCount) 页 · \(pageTitle)" as NSString).draw(
-                in: CGRect(x: 0, y: 208, width: size.width, height: 18),
-                withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 11, weight: .medium),
-                    .foregroundColor: UIColor(red: 0.55, green: 0.86, blue: 1, alpha: 1),
-                    .paragraphStyle: paragraph
-                ]
-            )
-
-            let dotRadius: CGFloat = 3
-            let gap: CGFloat = 12
-            let totalWidth = CGFloat(Self.pageCount - 1) * gap
-            for index in 0..<Self.pageCount {
-                let x = size.width / 2 - totalWidth / 2 + CGFloat(index) * gap
-                let rect = CGRect(x: x - dotRadius, y: 240 - dotRadius, width: dotRadius * 2, height: dotRadius * 2)
-                let color = index == page
-                    ? UIColor(red: 0.55, green: 0.86, blue: 1, alpha: 1)
-                    : UIColor(white: 1, alpha: 0.22)
-                color.setFill()
-                cg.fillEllipse(in: rect)
-            }
-
-            ("⏭ 切页 · ⏯ 菜单 · 点按返回" as NSString).draw(
-                in: CGRect(x: 0, y: 268, width: size.width, height: 18),
-                withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 10, weight: .regular),
-                    .foregroundColor: UIColor(white: 0.5, alpha: 1),
-                    .paragraphStyle: paragraph
-                ]
-            )
+            // 右下角状态点：绿=运行，橙=暂停。
+            let dot = CGRect(x: ball.maxX - 26, y: ball.maxY - 26, width: 16, height: 16)
+            let dotColor = paused
+                ? UIColor(red: 1.0, green: 0.62, blue: 0.25, alpha: 1)
+                : UIColor(red: 0.32, green: 0.86, blue: 0.55, alpha: 1)
+            dotColor.setFill()
+            cg.fillEllipse(in: dot)
         }
     }
 }

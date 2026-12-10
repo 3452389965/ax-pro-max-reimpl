@@ -1,5 +1,73 @@
 # CHANGELOG
 
+## 2026-12-11 · 跨应用悬浮窗（PiP）+ 注入层（真悬浮图标）
+
+### 1. 画中画承载的跨应用悬浮面（构建 48637099638 / `b6d45ef`）
+
+- 新增 `AXPiPOverlay`：把 HUD 渲染成 320×320 BGRA 帧，走
+  `AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer:playbackDelegate:)`，
+  PiP 窗口由 SpringBoard 托管，因此能压在别的 App 上
+- 菜单「主要」页新增「悬浮窗 / 跨应用悬浮窗」开关，宿主页新增「跨应用悬浮窗」按钮
+- `Info.plist` 增加 `UIBackgroundModes = [audio]`；音频会话 `.playback + .mixWithOthers`，
+  不打断游戏声音
+- 真机实测（iPhone16,1 / iOS 18.1）：
+  - `dist/p-09.png`：桌面之上可见 PiP 悬浮面
+  - `dist/p-10.png`：王者荣耀加载画面之上可见（2556×1179）
+- 产物 `dist/AXProMax-pip.ipa` 147,006 B /
+  `9602DF58A3E1B5659F4B8C1E2714ED2AC849DE1A7BE5D1417EC4B1FE54B65191`
+- 边界：PiP 是视频窗口，不是图标；控件只有播放/暂停/快进；点按回 App
+
+### 2. 注入层：真悬浮图标（构建 48639066118 / `daecbd2`）
+
+- 新增 `reimpl/app/GameHook/AXGameHook.m`（Objective-C framework target `AXGameHook`）：
+  `constructor` 里建 `UIWindow(windowScene:)`，`windowLevel = UIWindowLevelAlert + 1000`，
+  悬浮球可拖动、点按开面板，面板外触摸全部透传
+- 新增注入工具：
+  - `analysis/tools/inject_dylib.py`：往 Mach-O 头部空洞写 `LC_LOAD_DYLIB`，不动任何既有数据，
+    顺带删掉失效的 `LC_CODE_SIGNATURE`
+  - `analysis/tools/ipa_inject.py`：改主二进制、把 framework 塞进 `Payload/*.app/Frameworks/`，
+    其余 zip 条目连权限位一起原样保留
+- 真机实测：
+  - 注入：`ncmds 53 → 54`、`sizeofcmds 6128 → 6216`、空洞 10,224 B、首 section `0x4000`
+  - 全能签：`全包 Mach-O embedded，共 2 个`（嵌套 framework 被签名）
+  - 日志：`[AXGameHook] dylib loaded pid=2528` /
+    `[AXGameHook] overlay installed level=3000 bounds={{0, 0}, {393, 852}}`
+  - 截图：`dist/i-04.png`（悬浮球）、`dist/i-05.png`（面板 `PID 2528 · 窗口层级 3000`）
+- 产物 `dist/AXProMax-injected.ipa` 159,077 B /
+  `DEA266078FDB8AEDDBC6321EAA26F38B930EC872C9578D5B8D49CED0717FD4A7`
+- framework `AXGameHook.framework` 96,360 B /
+  `ABB781021C65B9E76D7A58B58DA5CB3A6BC8D3CD32D9DFE539BA6C71407B2B40`
+
+### 3. 说明
+
+- 原版能在**所有** App 上悬浮，是因为它跑内核读写（`darksword.*`：`allprocoff` /
+  `rootvnodeoff` / `kernprocoff` / `sptm=True`）并往 SpringBoard 注入窗口；
+  沙盒 App 没有这条权限，跨 App 只能走 PiP，逐 App 只能走注入
+- 详见 `INJECTION.md`
+
+## 2026-12-11 · 卡密激活 + 离线降级（构建 48617700016）
+
+- 真机实测根因：`dist/reimpl-prefs.plist` 中 `ax.license.status = 60`（probe 超时），
+  `AXHUDViewController.toggleMenu()` 的 `guard phase.isReady` 直接 return，
+  点「切换 HUD 菜单」因此没有反应
+- 服务端实测不可达：`spacex.xiaoyu.blog → 62.3.24.56`，HTTPS probe 10 s 超时
+  （PC 与设备同样超时），但原版仍可用
+- 原版依据：容器缓存公告 `AX.UI.RemoteNotice.Public160.v1`（872 B）明文写着
+  「本版本为公益免费版本 / 输入任意非空卡密即可激活」→ 授权是客户端非空校验
+- 改动：
+  - `AXStore.Key` 新增 `cardCode = "ax.license.card"`
+  - `AXBootPhase` 新增 `.activation` / `.offline(String)`，`isReady` 覆盖 `.offline`
+  - `AXBootCoordinator` 首启无卡密 → `.activation`；`activate(card:)` 只校验非空；
+    probe 超时/传输错误 → `.offline`，不再阻断 HUD
+  - `AXDemoViewController` 增加卡密输入框与「激活」按钮
+  - `AXSceneDelegate` 接线，`onPhaseChange` 同步激活页显隐
+- 构建 [48617700016](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48617700016)
+  （commit `4cb3829`，`ios-ipa.yml` / `macos-15`）success
+- 产物：`dist/AXProMax-fix4.ipa` 125,459 B /
+  `FEE7B928024ED87E8383E72EE33E7964A56953A946A904866A80CB4673A99CA7`；
+  主二进制 329,272 B / `3A1A735F702FCCF2648B5E820064247CC1FF665A495E8AE08D65978C1B77AFB4`
+- 已写入设备全能签库：`Documents/AllInSign/Resources/IPA/AXProMax-fix4.ipa`
+
 ## 2026-12-11 · 公告已读持久化 + 真机复验通过（构建 48603951697）
 
 - 新问题（真机发现）：公告卡点“OK”后当次消失，但杀进程重启又出现
