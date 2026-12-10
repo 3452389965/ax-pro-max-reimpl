@@ -55,6 +55,23 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
+      - name: Simulator launch smoke test
+        working-directory: reimpl/app
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for v in d.values() for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP=build/DerivedData/Build/Products/Debug-iphonesimulator/AXProMax.app
+          test -d "$APP"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.axpro.reimpl
+          sleep 8
+          xcrun simctl spawn "$UDID" launchctl list | grep -q com.axpro.reimpl
+          echo "AXProMax process alive 8s after launch"
+          xcrun simctl io "$UDID" screenshot build/simulator-launch.png
+          ls -l build/simulator-launch.png
+
       - name: Archive unsigned app
         working-directory: reimpl/app
         run: |
@@ -83,3 +100,8 @@ jobs:
         with:
           name: AXProMax-unsigned-ipa
           path: reimpl/app/build/AXProMax-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AXProMax-simulator-launch
+          path: reimpl/app/build/simulator-launch.png
