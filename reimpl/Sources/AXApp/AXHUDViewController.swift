@@ -173,6 +173,7 @@ public final class AXHUDViewController: UIViewController {
 
     public var onRetry: (() -> Void)?
     public var onNoticeAcknowledged: ((Int) -> Void)?
+    public var onMenuItemChanged: ((AXMenuItem) -> Void)?
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -274,6 +275,9 @@ public final class AXHUDViewController: UIViewController {
         addChild(menuViewController)
         menuViewController.onNoticeAcknowledged = { [weak self] revision in
             self?.onNoticeAcknowledged?(revision)
+        }
+        menuViewController.onItemChanged = { [weak self] item in
+            self?.onMenuItemChanged?(item)
         }
         menuContainer.addSubview(menuViewController.view)
         menuViewController.view.translatesAutoresizingMaskIntoConstraints = false

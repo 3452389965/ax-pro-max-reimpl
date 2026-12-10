@@ -32,6 +32,24 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
             hud?.hudViewController.toggleMenu()
         }
 
+        // 跨应用悬浮窗：PiP 内容源必须挂在窗口里的图层上。
+        let pip = AXPiPOverlay.shared
+        pip.attach(to: hud)
+        pip.onToggleMenu = { [weak hud] in
+            hud?.hudViewController.toggleMenu()
+        }
+        demo.onTogglePiP = { enabled in
+            AXPiPOverlay.shared.setEnabled(enabled)
+        }
+        hud.hudViewController.onMenuItemChanged = { item in
+            guard item.id == "pip.enabled" else { return }
+            let on = AXStore().doubleValue(forKey: item.storageKey) != 0
+            AXPiPOverlay.shared.setEnabled(on)
+        }
+        if AXStore().doubleValue(forKey: "ax.menu.item.pip.enabled") != 0 {
+            pip.setEnabled(true)
+        }
+
         demo.onActivate = { [weak self] card in
             guard let self else { return }
             Task { @MainActor in

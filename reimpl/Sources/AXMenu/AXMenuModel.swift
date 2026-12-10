@@ -76,6 +76,10 @@ public final class AXMenuModel {
                 ]),
                 AXMenuSection(title: "显示", items: [
                     AXMenuItem(id: "scale", title: "界面缩放", kind: .slider(min: 0.8, max: 1.4), defaultValue: 1.0)
+                ]),
+                AXMenuSection(title: "悬浮窗", items: [
+                    AXMenuItem(id: "pip.enabled", title: "跨应用悬浮窗", kind: .toggle, defaultValue: 0),
+                    AXMenuItem(id: "pip.hint", title: "画中画承载 · 需音频后台", kind: .button)
                 ])
             ]),
             AXMenuPage(tab: tabs[1], sections: [

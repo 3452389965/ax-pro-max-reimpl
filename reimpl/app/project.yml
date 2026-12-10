@@ -55,6 +55,24 @@ targets:
     dependencies:
       - package: AXProMaxKit
         product: AXKit
+  AXGameHook:
+    type: framework
+    platform: iOS
+    sources:
+      - path: GameHook
+    settings:
+      base:
+        PRODUCT_NAME: AXGameHook
+        PRODUCT_BUNDLE_IDENTIFIER: com.axpro.reimpl.gamehook
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_BITCODE: NO
+        ONLY_ACTIVE_ARCH: YES
 schemes:
   AXProMaxApp:
     build:

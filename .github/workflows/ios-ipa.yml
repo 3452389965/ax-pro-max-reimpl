@@ -47,7 +47,34 @@ jobs:
           zip -qry AXProMax-unsigned.ipa Payload
           ls -l AXProMax-unsigned.ipa
 
+      - name: Build injectable framework
+        working-directory: reimpl/app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project AXProMaxApp.xcodeproj \
+            -target AXGameHook \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build/sym" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          FW=$(find build/sym -maxdepth 4 -name 'AXGameHook.framework' -print -quit)
+          test -n "$FW"
+          mkdir -p build/hook
+          cp -R "$FW" build/hook/
+          cd build/hook
+          zip -qry AXGameHook-framework.zip AXGameHook.framework
+          ls -l AXGameHook-framework.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: AXProMax-unsigned-ipa
           path: reimpl/app/build/AXProMax-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AXGameHook-framework
+          path: reimpl/app/build/hook/AXGameHook-framework.zip

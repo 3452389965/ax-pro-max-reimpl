@@ -12,6 +12,8 @@ public final class AXMenuViewController: UIViewController {
 
     /// Fires after the card button is tapped, with the acknowledged revision.
     public var onNoticeAcknowledged: ((Int) -> Void)?
+    /// Fires after any row mutates its stored value.
+    public var onItemChanged: ((AXMenuItem) -> Void)?
 
     public init(model: AXMenuModel = AXMenuModel()) {
         self.model = model
@@ -134,6 +136,7 @@ public final class AXMenuViewController: UIViewController {
             toggle.onTintColor = UIColor(red: 0.35, green: 0.78, blue: 1, alpha: 1)
             toggle.addAction(UIAction { [weak self] _ in
                 self?.model.setBool(toggle.isOn, for: item)
+                self?.onItemChanged?(item)
             }, for: .valueChanged)
             return row([label, UIView(), toggle])
 
@@ -150,6 +153,7 @@ public final class AXMenuViewController: UIViewController {
                 let current = Double(slider.value)
                 value.text = String(format: "%.2f", current)
                 self?.model.setValue(current, for: item)
+                self?.onItemChanged?(item)
             }, for: .valueChanged)
             let top = row([label, value])
             let stack = UIStackView(arrangedSubviews: [top, slider])
@@ -163,6 +167,7 @@ public final class AXMenuViewController: UIViewController {
             control.selectedSegmentIndex = max(0, min(options.count - 1, Int(model.value(for: item))))
             control.addAction(UIAction { [weak self] _ in
                 self?.model.setValue(Double(control.selectedSegmentIndex), for: item)
+                self?.onItemChanged?(item)
             }, for: .valueChanged)
             let stack = UIStackView(arrangedSubviews: [label, control])
             stack.axis = .vertical
