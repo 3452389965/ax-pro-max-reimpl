@@ -191,7 +191,7 @@ App 在模拟器上可启动并完成首屏渲染；iOS 18.1 真机（未越狱�
 | 项 | 值 |
 | --- | --- |
 | 设备 | iPhone16,1（iPhone 15 Pro），iOS 18.1（22B83），arm64e |
-| UDID | `00008130-0014356C228A001C` |
+| UDID | `<DEVICE_UDID>` |
 | 安装方式 | 全能签自签，bundle `com.axpro.reimpl` 1.6.0 |
 | 控制通道 | `pymobiledevice3` + CoreDevice（Developer Mode 已开，DDI 已挂载） |
 | Mock 服务端 | `reimpl/tools/mockserver/server.py --host 0.0.0.0 --port 8765`（PC `192.168.1.6`） |

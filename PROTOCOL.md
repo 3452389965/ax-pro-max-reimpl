@@ -269,3 +269,169 @@ Denied / Timeout / TransportError
 3. KVREQ 8 段中除 0/2/3 外各段语义。
 4. 真机抓包下的实际 host/port（静态默认 `spacex.xiaoyu.blog:443`）。
 5. `PBKDF2` 的 salt/iterations 与设备私钥的生成时机。
+
+## 10. 资源容器：`__AXPAD` / `__ax_manifest` / `__axseal` / `__axresid`
+
+> 2026-12-11 静态实测。脚本 `analysis/tools/axres.py`，
+> 输出 `analysis/out/axres_report.txt` 与 `analysis/out/axres_index.csv`。
+
+### 10.1 `__AXPAD` 不是一整块 16.5 MB 密文
+
+| 项 | 值 |
+| --- | --- |
+| 段 | `__AXPAD`，vmaddr `0x10118c000`，file off `0x110c000`，vmsize = filesize `0xfc8000` |
+| 4 KiB 分块 | `D 0x000000..0x7a9000`（块熵 7.997）、`M 0x7a9000..0x7aa000`、`Z 0x7aa000..0xfc8000`（全 0） |
+| 有效密文 | `0x7a9000` = 8,032,256 B |
+| 零填充 | `0x81e000` = 8,511,488 B |
+| 静态引用 | `__TEXT,__text` 与 `__AXTEXT,__text` 对 `0x10118c000` 的 ADRP 均 **0 处** |
+
+段名 `PAD` 与实测布局一致：后 8 MB 是段尾零填充，不属于密文。
+此前「16.5 MB 未解析」的判断应修正为「8 MB 密文 + 8 MB 零」。
+
+### 10.2 `__ax_manifest` 实际是 1309 条资源的索引
+
+头部 `AXIMANF1` / ver 1 / count 43 / off_a `0x2128` / off_b `0x2148`。
+`count=43` 与真实条目数不符；可解析的是从 `0x1008` 起、步长 12 B 的索引表：
+
+```
+struct ax_res_index { uint32_t target; uint32_t kind; uint32_t id; };  // kind 恒为 1
+```
+
+- 条目数 **1309**，`id` 从 `0x5d06` 连续递增到 `0x6222`
+- `target` 单调递增，范围 `0xd3dd50..0x1029920`，全部落在 `__DATA,__data`
+- 表尾 `0x4d64`；其后至 `0x50030` 为 0
+
+每个 `target` 指向 32 B 对象头，1309 条字段高度一致：
+
+| 偏移 | 值 | 判读 |
+| --- | --- | --- |
+| +0x00 | `0x1bf`（1309/1309 相同） | 类型/魔数 |
+| +0x04 | `0xc0156ae1`（恒定） | 校验或 PAC 标记 |
+| +0x08 | 1992..2000 | 单条载荷长度 |
+| +0x0c | 0 | 保留 |
+| +0x10 | 指针（如 `0xea96f0`） | 载荷地址 |
+| +0x18 | 1..0x414 | 序号/容量 |
+| +0x1c | 0x0b..0x50 | 长度 |
+
+载荷为高熵字节（80 B 样本熵 6.10），非明文。
+1309 × ~2 KB ≈ 2.6 MB，与被占用的 3.03 MB `__DATA,__data` 吻合。
+
+### 10.3 `__axseal` / `__axresid` 与代码常量一一对应
+
+| 位置 | 内容 |
+| --- | --- |
+| `__DATA,__axseal` @ `0x105b908` | `AXSLV001` + ver 2 + count 71 + 32 B `build` |
+| `build` | `bb46cd46b2cf10303ec230c2ba81676fb4f3324fd08d38e6abc372facd07daf6` |
+| `__DATA,__axresid` @ `0x105b998` | 32 B `33168dae920eee3d4e47133865914c8fca6b2e6237bd55b03a9f17d62b3172e4` |
+
+两个值在 `__AXTEXT,__cstring` 各出现一次同值十六进制串（`0x10b0ddb` / `0x10b0e28`），
+并与 KV 请求字段 `build` / `resource_id` 同名 → 请求里这两个字段取自这里。
+
+### 10.4 静态找不到解密点的原因
+
+- `__TEXT,__text`（13.0 MB）与 `__AXTEXT,__text`（84 KB）对 `__AXPAD`、
+  `__ax_manifest`、`__AXOLD` 的 ADRP 引用均为 **0**
+- `__AXTEXT,__cstring` 出现 `_dyld_get_image_header` / `_dyld_get_image_name` /
+  `_dyld_get_image_vmaddr_slide` / `_dyld_shared_cache_contains_path`
+- 同段出现 `CCCrypt` / `CCHmac` / `CCKeyDerivationPBKDF` / `CC_SHA256*` / `inflate`
+  的符号名（与 `__AXOLD` 的 dlsym 名字表同源）
+
+→ 资源面走「运行时按段名自省取址 + dlsym 解析密码学函数」，不存在直接地址引用。
+「ADRP 0 处」与自省路径互相印证，不是漏扫。
+
+### 10.5 已排除的密钥假设
+
+取 `__AXTEXT,__cstring` 中两个 32 B 十六进制常量作 AES-256 密钥，
+对 `__AXPAD` 头部与两条资源载荷分别试 CBC（iv=0 / iv=头 16 B）、CTR、ECB，
+全部未命中 zlib / gzip / bplist / JSON / ASCII 任一判据（`analysis/tools/aes_try.py`）。
+
+结论：这两个常量是**请求字段**（`resource_key` / 校验值），不是资源 AES 密钥。
+资源密钥来自授权会话（卡密 + `resource_id` + 服务端 KV），静态不可得。
+
+## 11. 真机会话实测（2026-12-11）
+
+设备 iPhone16,1 / iOS 18.1 (22B83) / 未越狱，UDID `<DEVICE_UDID>`。
+原始容器 `com.opus.axpro.public160`，复刻容器 `com.axpro.reimpl`。
+
+### 11.1 复刻件为什么点不动（已测量）
+
+`dist/reimpl-prefs.plist` 实测：
+
+| 键 | 值 | 含义 |
+| --- | --- | --- |
+| `ax.license.status` | **60** | probe 超时 |
+| `ax.notice.dismissed` | 3 | 公告已读 |
+| `ax.notice.payload` | Mock 公告 | 上一次 Mock 会话残留 |
+
+`AXHUDViewController.toggleMenu()` 第一行 `guard phase.isReady`，`.unavailable` 不满足，
+菜单永不展开 → 点「切换 HUD 菜单」无反应。
+
+### 11.2 服务端当前不可达
+
+```
+Resolve-DnsName spacex.xiaoyu.blog → 62.3.24.56
+HTTPS GET /api/v1/client/probe → 10 s 超时（PC 侧同样超时）
+```
+
+原版仍可用，说明 1.6.0 **不依赖 probe 成功**。
+
+### 11.3 原版是公益版：任意非空卡密
+
+原版容器缓存了服务端签发的公告信封 `AX.UI.RemoteNotice.Public160.v1`（872 B），
+base64 解码后（`dist/orig-notice-payload.json`）：
+
+```json
+{"issued_at":1796759423,
+ "notice":{"badge":"AX自签公益免费版 · v1.6.0","button":"我已了解",
+  "content":"本版本为公益免费版本\n输入任意非空卡密即可激活\n请勿购买或付费获取本公益版\nAX正版官方频道：@OpusAstraAI",
+  "revision":1,"title":"AX Pro Max 公益版"},
+ "schema":1,"scope":"ax.ui.notice"}
+```
+
+→ 授权判定是**客户端非空校验**，服务端只负责公告。
+
+`[未验证]`：用内嵌 PKCS#1 公钥对该信封做 RSA-PSS-SHA256 验签，
+`AXUI-V1\n<b64>\n<nonce>`、`AXUI-V1\n<json>\n<nonce>`、去前缀、预哈希等 60+ 组合全部失败
+（`analysis/tools/brute_sig.py`）。公告可能由另一把密钥签发，或原版不校验公告签名。
+
+### 11.4 原版的内核态（决定性证据）
+
+`dist/orig-prefs.plist` 中 `darksword.*` 共 12 个键：
+
+| 键 | 值 |
+| --- | --- |
+| `darksword.kernelcache_path` | `.../Documents/kernelcache` |
+| `darksword.symbol_offsets_build` | `22B83` |
+| `darksword.allprocoff` | `59617400` |
+| `darksword.rootvnodeoff` | `59618960` |
+| `darksword.kernprocoff` | `11214856` |
+| `darksword.physical_read.layout.v11` | `sptm=True`、`kernelPointerMask=0xFFFF...8000`、`imageRanges` |
+| `AX.HUD.PhysicalTouchSenderID` | `4294969830` |
+
+→ 原版在未越狱 iOS 18.1 上跑的是 **内核读写原语（DarkSword）+ 物理触摸注入**，
+不是 App 层模拟。复刻件没有这一层，也不应携带。
+
+### 11.5 应用真实用途：王者荣耀英雄数据 HUD
+
+`Cache.db` 69 条响应全部是 `game.gtimg.cn/images/yxzj/img201606/heroimg/<id>.jpg`
+与 `summoner/<id>.jpg`（116/620/621/189/182/…）。
+结合 `__ax_manifest` 的 1309 条资源（每条 4 B..1044 B 密文，非块对齐），
+资源库应为**按英雄 ID 索引的出装/技能/铭文数据**，短密文即单条中文标签。
+
+### 11.6 资源载荷实测（修正 §10.2 的字段判读）
+
+32 B 对象头的正确布局：
+
+| 偏移 | 类型 | 值 |
+| --- | --- | --- |
+| +0x00 | u32 | `0x1bf` 恒定 |
+| +0x04 | u32 | `0xc0156ae1` 恒定 |
+| +0x08 | u32 | 1992 或 2000（仅两种） |
+| +0x0c | u32 | 0 |
+| +0x10 | u32 | 载荷文件偏移 |
+| +0x14 | u32 | 变长标志（`0x0100000`/`0x0500000`/`0x3100000`…） |
+| +0x18 | u32 | 载荷长度 4..1044，82 种取值 |
+| +0x1c | u32 | 0 |
+
+载荷长度非 16 对齐（4/5/6/7/9/10/11/13…），排除 AES-CBC/ECB，
+指向流式加密（CTR 类）或按条 XOR。每条独立密钥材料尚未定位。

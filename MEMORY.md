@@ -18,7 +18,7 @@
 
 ## 2026-12-11 · 真机定位「点不动」并修复
 
-- 设备已连：UDID `00008130-0014356C228A001C`，iOS 18.1。
+- 设备已连：UDID `<DEVICE_UDID>`，iOS 18.1。
 - 实测 `com.axpro.reimpl` 的 `ax.license.status = 60` → probe 超时 →
   `toggleMenu()` 被 `guard phase.isReady` 拦掉。这就是「点击没反应」。
 - 服务端 `spacex.xiaoyu.blog → 62.3.24.56`，PC/设备都 10 s 超时。
@@ -50,7 +50,7 @@
 ## 2026-12-11 · 真机验证收尾
 
 ### 设备与链路
-- iPhone16,1 / iOS 18.1 (22B83) / 未越狱 / UDID 00008130-0014356C228A001C
+- iPhone16,1 / iOS 18.1 (22B83) / 未越狱 / UDID <DEVICE_UDID>
 - 构建：GitHub Actions `ios-ipa.yml`（macos-15 arm64），仓库 3452389965/ax-pro-max-reimpl，token4
 - 签名：全能签 signall.nuosike.sign，证书 `iPhone Distribution: James Walker (BN9FBSM8L6)`
 
