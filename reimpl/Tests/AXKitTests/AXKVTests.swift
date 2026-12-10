@@ -32,7 +32,7 @@ final class AXKVTests: XCTestCase {
         let canonical = try AXKVEnvelope.canonicalRequest(lines)
         XCTAssertTrue(canonical.contains(AXKVEnvelope.realAppKey))
         XCTAssertFalse(canonical.contains(AXKVEnvelope.placeholderAppKey))
-        XCTAssertEqual(canonical.split(separator: "\n").count, 8)
+        XCTAssertEqual(canonical.components(separatedBy: "\n").count, 8)
     }
 
     func testCanonicalRequestRejectsWrongLineCount() {

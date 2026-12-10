@@ -14,9 +14,9 @@ jobs:
       - name: Swift version
         run: swift --version
 
-      - name: Swift tests (protocol, KV, HUD geometry)
+      - name: Swift tests (protocol, KV, menu model, HUD geometry)
         working-directory: reimpl
-        run: swift test --parallel
+        run: swift test
 
       - name: Fixture key consistency
         working-directory: reimpl
