@@ -43,7 +43,10 @@ public enum AXDER {
     ///   SPKI  = SEQUENCE { AlgorithmIdentifier, BIT STRING { 0x00, PKCS#1 } }
     ///   PKCS#1 = SEQUENCE { INTEGER modulus, INTEGER exponent }
     /// The 1.6.0 binary embeds the 270-byte PKCS#1 form, not SPKI.
-    public static func rsaPKCS1(fromSPKI data: Data) throws -> Data {
+    public static func rsaPKCS1(fromSPKI raw: Data) throws -> Data {
+        // Normalize slices: `Data.dropFirst()` keeps a non-zero startIndex and
+        // `readTLV` indexes from 0.
+        let data = Data(raw)
         var offset = 0
         let outer = try readTLV(data, at: &offset)
         guard outer.tag == 0x30 else {
@@ -66,11 +69,12 @@ public enum AXDER {
         guard unused == 0 else {
             throw AXProtocolError.key("unexpected unused bits")
         }
-        return bitString.content.dropFirst()
+        return Data(bitString.content.dropFirst())
     }
 
     /// Modulus bit length of a PKCS#1 RSAPublicKey (2048 for the sample key).
-    public static func rsaModulusBits(fromPKCS1 data: Data) throws -> Int {
+    public static func rsaModulusBits(fromPKCS1 raw: Data) throws -> Int {
+        let data = Data(raw)
         var offset = 0
         let outer = try readTLV(data, at: &offset)
         guard outer.tag == 0x30 else {
