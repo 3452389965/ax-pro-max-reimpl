@@ -100,7 +100,7 @@ public final class AXPiPOverlay: NSObject {
         controller = pip
 
         installObservers()
-        logger.info("pip controller ready, canStart=\(pip.canStartPictureInPicture, privacy: .public)")
+        logger.info("pip controller ready, canStart=\(pip.isPictureInPicturePossible, privacy: .public)")
 
         // 前台先起一次，验证内容源可用；随后进入后台由通知再次拉起。
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
@@ -144,13 +144,13 @@ public final class AXPiPOverlay: NSObject {
     public func startIfPossible() {
         guard isEnabled, let pip = controller else { return }
         guard !pip.isPictureInPictureActive else { return }
-        guard pip.canStartPictureInPicture else {
+        guard pip.isPictureInPicturePossible else {
             lastError = "当前不可启动画中画（内容源未就绪）"
             logger.error("pip cannot start yet")
             // 内容源可能还没出第一帧，稍后重试一次。
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
                 guard let self, let pip = self.controller, self.isEnabled else { return }
-                if pip.canStartPictureInPicture && !pip.isPictureInPictureActive {
+                if pip.isPictureInPicturePossible && !pip.isPictureInPictureActive {
                     pip.startPictureInPicture()
                 }
             }

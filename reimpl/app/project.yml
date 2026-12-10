@@ -65,7 +65,6 @@ targets:
         PRODUCT_NAME: AXGameHook
         PRODUCT_BUNDLE_IDENTIFIER: com.axpro.reimpl.gamehook
         GENERATE_INFOPLIST_FILE: YES
-        DEFINES_MODULE: YES
         SKIP_INSTALL: YES
         SWIFT_VERSION: "5.0"
         CODE_SIGNING_ALLOWED: NO
