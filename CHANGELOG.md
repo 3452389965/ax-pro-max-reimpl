@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## 2026-12-10 · CI 构建打通：unsigned IPA 产出
+
+修复：
+- `reimpl/app/project.yml`：XcodeGen 不支持 target 级 `resources:`；改为
+  `sources` 条目 + `type: folder` + `buildPhase: resources`，fixtures 进入
+  `AXKitTests.xctest/Fixtures/`
+- `TestSupport.swift`：`FixtureLoader` 依次尝试 `subdirectory:"Fixtures"`、
+  bundle 根、`bundleURL/Fixtures`、`resourceURL/Fixtures`，SPM 下仍走
+  `Bundle.module`
+- workflow：两个 job 固定 `macos-15-intel`（当前 token 账号唯一可用的 macOS
+  runner）；Python 测试改 venv 规避 PEP 668
+- `AXDER`：`Data` 切片保留非零 startIndex 导致 `readTLV` 越界（SIGILL），
+  改 `Data(raw)` 重建
+- `AXKVTests`：换行断言改 `components(separatedBy:)`，保留尾部空段
+
+验证（run 48563387442，commit `a014ca3`）：
+- `swift test` → Executed 31 tests, 0 failures
+- `xcodebuild test`（iPhone simulator）→ Executed 33 tests, 0 failures,
+  TEST SUCCEEDED
+- Python → Ran 23 tests, OK
+- `xcodebuild archive` → ARCHIVE SUCCEEDED；IPA 121,873 B
+- 产物 `dist/AXProMax-unsigned.ipa`，SHA-256 `D11FB6A0…C6CD273B`；
+  bundle `com.axpro.reimpl` 1.6.0；thin arm64；unsigned
+
+未完成：
+- 真机安装（全能签自签）后的启动 / HUD / 触摸验证
+- 内核符号与 HID 注入（iOS 18.1 未越狱，BLOCKED）
+
 ## 2026-12-10 · P3 收尾：notice 超时、UIView 构造、参考 CLI
 
 修复：

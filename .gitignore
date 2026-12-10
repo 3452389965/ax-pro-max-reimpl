@@ -6,6 +6,7 @@ __pycache__/
 reimpl/app/*.xcodeproj/
 reimpl/app/build/
 reimpl/app/DerivedData/
+dist/
 
 # Local mock signing key (test-only, regenerated on demand)
 reimpl/tools/mockserver/keys/

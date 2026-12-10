@@ -59,6 +59,21 @@ python tools/check_fixture_keys.py
 
 当前基线：`Ran 23 tests ... OK`，`checked 36 Swift files, 0 structural error(s)`。
 
+### CI 构建与 unsigned IPA
+
+仓库 `3452389965/ax-pro-max-reimpl`（private），workflow
+`.github/workflows/ios.yml`，两个 job 均跑 `macos-15-intel`：
+
+- `protocol-tests`：`swift test`（31 项）+ fixture 公钥一致性 + Python（23 项）
+- `ios-build`：XcodeGen 生成工程 → 模拟器测试（33 项）→ Release archive →
+  上传 `AXProMax-unsigned-ipa` artifact
+
+最近一次全绿：run
+[48563387442](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48563387442)，
+commit `a014ca3`。产物 `dist/AXProMax-unsigned.ipa`（121,873 B，SHA-256
+`D11FB6A0…C6CD273B`），bundle `com.axpro.reimpl` 1.6.0，thin arm64，未签名，
+用全能签自签后安装。
+
 ### Mock 服务端
 
 ```powershell
@@ -192,7 +207,7 @@ python reimpl\tools\gen_fixtures.py
 | --- | --- | --- |
 | Swift | Foundation / UIKit / Security / QuartzCore | 系统框架，无第三方 Swift 包 |
 | iOS | 16.0+ | `Package.swift` / `project.yml` |
-| 构建 | Xcode 15+、Swift 5.9、XcodeGen | CI 用 `macos-14` |
+| 构建 | Xcode 16.4、Swift 5.9、XcodeGen | CI 用 `macos-15-intel` |
 | Python | 3.10+（实测 3.14.6） | `cryptography` 49.0.0 |
 | CI | GitHub Actions `macos-15-intel` | `.github/workflows/ios.yml` |
 

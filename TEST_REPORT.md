@@ -140,7 +140,37 @@ PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，s
 
 ## 5. 结论
 
-协议层的可离线验证部分已经通过 23 项真实运行测试（含参考 CLI 对真实 HTTP
-Mock 的 probe/notice 联调）；Swift 层的编译与
-模拟器测试已写成 CI 流水线，但本机未执行，不能标记为“已验证”。
-HUD/菜单为结构级复刻，像素与交互一致性需要真机或模拟器截图后继续收敛。
+协议层 23 项 Python 测试与 31 项 Swift SPM 测试已在 CI 全绿；iOS 模拟器
+33 项测试通过，`xcodebuild archive` 产出 unsigned IPA
+（`dist/AXProMax-unsigned.ipa`）。HUD/菜单为结构级复刻，像素与交互一致性
+需要真机或模拟器截图后继续收敛；设备侧内核/HID 能力未实现。
+
+## 6. CI 构建与产物验证（2026-12-10 14:14 完成）
+
+运行：[48563387442](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48563387442)，
+commit `a014ca3`，两个 job 均 `success`。
+
+| 阶段 | 命令 | 结果 |
+| --- | --- | --- |
+| SPM 单测 | `swift test`（macos-15-intel / Xcode 16.4） | Executed 31 tests, 0 failures |
+| fixture 公钥一致性 | `python3 tools/check_fixture_keys.py` | success |
+| Python 参考实现 | `python -m unittest discover -s pytests -v` | Ran 23 tests, OK |
+| 模拟器单测 | `xcodebuild test`（iPhone simulator, x86_64） | Executed 33 tests, 0 failures, TEST SUCCEEDED |
+| Release 归档 | `xcodebuild archive`（generic/platform=iOS） | ARCHIVE SUCCEEDED |
+| 打包 | `zip -qry AXProMax-unsigned.ipa Payload` | 121,873 B |
+
+产物核对：
+
+| 项 | 值 |
+| --- | --- |
+| 本地文件 | `dist/AXProMax-unsigned.ipa`（artifact `16414795308`） |
+| SHA-256 | `D11FB6A027A2D26CD03C7991DE674AA4309E0528BAF839EF5796D438C6CD273B` |
+| 主二进制 | `Payload/AXProMax.app/AXProMax`，328,256 B，SHA-256 `2EE7972ACD8C0701708C222C8ECC34BB6ABC784CF122C4A4D3C2352116AACF7D` |
+| Bundle ID / 版本 | `com.axpro.reimpl` / 1.6.0 (1) |
+| 最低系统 | iOS 16.0；`UIDeviceFamily` 1,2 |
+| 架构 | thin arm64（`0x0100000C`，subtype 0） |
+| 签名状态 | 无 `_CodeSignature`、无 `embedded.mobileprovision`（unsigned，需自签） |
+
+该 IPA 由 CI 真实编译产出，已解包核对 Info.plist 与 Mach-O 头。安装需在
+用户侧用全能签自签；iOS 18.1 未越狱设备上的启动、HUD 渲染与触摸透传
+`[运行时未验证]`，需安装后补截图与设备日志。
