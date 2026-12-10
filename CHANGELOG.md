@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 2026-12-11 · 公告已读持久化 + 真机复验通过（构建 48603951697）
+
+- 新问题（真机发现）：公告卡点“OK”后当次消失，但杀进程重启又出现
+- 修复：新增 `ax.notice.dismissed`（`AXStore.Key`）；`AXBootCoordinator`
+  仅在 `notice.revision > dismissed` 时展示；`AXMenuViewController` 的
+  `onTap` 通过 `onNoticeAcknowledged` 回调把 revision 写入 store
+- 静态依据：原版存在按版本键 `AX.Opus.LaunchNotice.Card.1.6.0`
+  （CFString ref `0x10111d8c8`），值形状 `[静态推断]`
+- 构建 [48603951697](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48603951697)
+  （commit `dbc252f`，`macos-15`，约 40 s）success：
+  IPA 122,750 B / `6D7605A5C221FC210FA395E2CAB87A4FCA298505C7D9CCE15D45FF9A2234E6B2`；
+  主二进制 328,368 B / `BB9A9940C40C6E6757FF44E07C4442E8D1601A87368E10043B17EEDE3003EB9E`
+- 真机复验（iOS 18.1，全能签 `AXProMax-fix3.ipa`）：
+  无 `AX HUD` 标题、无十字线、OK 立即消失、`ax.notice.dismissed = 3`、
+  SIGKILL 重启后公告卡不再出现（`device-fix3-launch/notice-ok/relaunch.png`）
+
+根因记录（自签缓存）：
+- 同名覆盖 `AXProMax-unsigned.ipa` 后，全能签仍使用
+  `Library/Caches/AllInSign/Unzip/27e7c060-…__ais_pkgsnap` 里的旧解包快照
+  （旧二进制 `2EE7972A…`，DB `sizeBytes = 121873`），导致“装了新包仍是旧 UI”
+- 处置：以新文件名写入库目录生成新 `fileId`，强制重新解压
+
 ## 2026-12-11 · 修复后 IPA 构建成功（arm64 runner）
 
 - 新增 `.github/workflows/ios-ipa.yml`：只做 XcodeGen + Release archive +
@@ -13,8 +35,8 @@
 - 该构建包含 `2399451` 的公告卡 OK、HUD 标题安全区、Release 去调试叠加层
   三处修复；`2399451` 的 protocol-tests 已全绿（Swift 31 + Python 23）
 
-待办：
-- 新 IPA 重新用全能签自签安装，复验 OK 按钮、标题安全区、Release 无十字线
+已完成：新 IPA 经全能签自签安装，OK 按钮、标题安全区、Release 无十字线
+三项于 2026-12-11 01:17 在真机复验通过（见上一条目）。
 
 ## 2026-12-10 · 真机验证（iPhone 15 Pro / iOS 18.1）与三处修复
 

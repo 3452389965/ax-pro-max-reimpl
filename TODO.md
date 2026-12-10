@@ -71,12 +71,12 @@
 
 ## 当前可执行的下一步
 
-1. 把仓库推到 GitHub，触发 `.github/workflows/ios.yml`，修编译错误直到
-   `swift test` 与 `xcodebuild test` 全绿。
-2. 模拟器启动时设置 `AX_MOCK_HOST/AX_MOCK_PORT/AX_MOCK_PUBKEY`，
-   接本地 Mock，截首屏与菜单图。
-3. 下载 CI 的 unsigned IPA，用全能签自签装到 iOS 18.1，验证：
-   菜单外点击落到宿主、旋转不越界、开关重启保持。
+1. ~~推仓库触发 CI~~ 已完成：Swift 31/31、Python 23/23、模拟器 33/33。
+2. ~~模拟器接 Mock 截首屏~~ 已完成：`dist/shot/simulator-launch.png`。
+3. ~~自签装机验证~~ 已完成：iOS 18.1 真机安装、授权失败/成功、页签、
+   开关/滑块持久化、公告已读持久化均通过（TEST_REPORT §7.6）。
+   宿主透传已验证（收起后点宿主按钮可唤出菜单）；旋转仍未验证：
+   `core-device rotate left` 后设备仍报 `portrait`，横屏布局无法测。
 4. 可选深挖 `FUN_10111f4e8`，补齐 notice 五字段的必填/长度上限。
 5. 可选实现 M009 录屏遮挡（纯 App 层，不依赖越狱）。
 

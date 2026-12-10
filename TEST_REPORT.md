@@ -143,8 +143,9 @@ PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，s
 协议层 23 项 Python 测试与 31 项 Swift SPM 测试已在 CI 全绿；iOS 模拟器
 33 项测试通过，启动冒烟测试确认进程存活 8 s 并产出截图；
 `xcodebuild archive` 产出 unsigned IPA（`dist/AXProMax-unsigned.ipa`）。
-HUD/菜单为结构级复刻，像素与交互一致性仍需与原版截图对照；设备侧
-内核/HID 能力未实现。
+真机（iPhone 15 Pro / iOS 18.1 / 未越狱）已完成安装、授权失败/成功、
+菜单交互、持久化与四次缺陷修复的复验（§7.6）。HUD/菜单为结构级复刻，
+像素级对照仍未做；设备侧内核/HID 能力未实现。
 
 ## 6. CI 构建与产物验证（2026-12-11 00:43 完成）
 
@@ -230,13 +231,60 @@ App 在模拟器上可启动并完成首屏渲染；iOS 18.1 真机（未越狱�
 | 杀进程重启 | 开关仍为关，probe 再次成功 | `device-relaunch.png` |
 | 拖动“界面缩放” 1.00 → 1.22 | 数值与滑块同步，`ax.menu.item.scale = 1.2162` | `device-zoom.png` |
 
-### 7.4 真机发现并修复的问题
+### 7.4 真机发现并修复的问题（两次构建）
 
-| 问题 | 证据 | 修复 |
+| # | 问题 | 证据 | 修复 | 复验 |
+| --- | --- | --- | --- | --- |
+| 1 | 公告卡“OK”点了不消失 | `AXNoticeCardView.onTap` 从未赋值 | `AXMenuViewController.viewDidLoad` 接线：隐藏卡片 + `rebuild()` | 01:17 已确认 |
+| 2 | HUD 标题被状态栏时间遮挡 | 截图左上 `AX HUD · REIMPL` 与 `22:46` 重叠 | 标题 y 改为 `max(14, safeAreaInsets.top + 4)`；Release 下整体不再绘制 | 01:17 已确认 |
+| 3 | Release 包仍绘制调试十字线 | 截图中心十字穿过演示标题 | `drawReferenceOverlay()` 整体收进 `#if DEBUG` | 01:17 已确认 |
+| 4 | 公告“OK”关闭后，杀进程重启又出现 | 01:18 重启截图仍显示公告卡 | 新增 `ax.notice.dismissed`：点按钮写入已读 revision，`AXBootCoordinator` 仅当 `revision > dismissed` 才展示 | 01:35 已确认 |
+
+问题 4 的静态依据：原版二进制存在按版本区分的键 `AX.Opus.LaunchNotice.Card.1.6.0`
+（CFString ref `0x10111d8c8`），说明原版确实持久化公告卡片状态；值的具体形状
+`[静态推断]`，复刻实现改用自己的键并记录已读 revision。
+
+### 7.5 自签缓存导致的“装了新包仍是旧 UI”（根因与处置）
+
+现象：01:09 `dist/device-fixed-launch.png` 仍可见 `AX H…` 标题与中心十字线，
+但新 IPA 已写入全能签库并完成安装（bundle 路径 `95F0F345…` → `8D0B171D…`）。
+
+证据链：
+
+| 项 | 值 |
+| --- | --- |
+| 新 IPA 主二进制字符串 | 不含 `AX HUD` / `REIMPL`（Release 已剔除调试层），证明新包本身正确 |
+| 库内源 IPA | `Documents/AllInSign/Resources/IPA/AXProMax-unsigned.ipa`，SHA-256 `F7B50F78…`（新） |
+| 全能签解包快照 | `Library/Caches/AllInSign/Unzip/27e7c060-…__ais_pkgsnap/Payload/AXProMax.app/AXProMax`，SHA-256 `2EE7972A…`（旧，328,256 B） |
+| 全能签索引 | `Library/Application Support/AllInSign/DB/index.json` 中该条目 `sizeBytes = 121873`（旧包大小） |
+
+结论：全能签按库条目 `fileId` 缓存解包快照，同名覆盖源 IPA 不会让缓存失效；
+签名日志仍显示“解压完成”，但实际签的是旧 payload。
+
+处置：把新 IPA 以新文件名 `AXProMax-fix2.ipa` 写入库目录，App 重新扫描生成新
+`fileId`，签名时重新解压。此后安装的二进制即新包（`AX HUD` 消失、十字线消失）。
+
+### 7.6 修复后真机复验（2026-12-11 01:17–01:35）
+
+构建：[48603951697](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48603951697)
+（`ios-ipa`，`macos-15`），commit `dbc252f`，job `success`（约 40 s）。
+
+| 项 | 值 |
+| --- | --- |
+| IPA | `dist/AXProMax-fix3.ipa`，122,750 B，SHA-256 `6D7605A5C221FC210FA395E2CAB87A4FCA298505C7D9CCE15D45FF9A2234E6B2` |
+| 主二进制 | 328,368 B，SHA-256 `BB9A9940C40C6E6757FF44E07C4442E8D1601A87368E10043B17EEDE3003EB9E` |
+| 新符号 | `ax.notice.dismissed`、`acknowledgeNotice`、`onNoticeAcknowledged` 均在二进制中；`AX HUD` 不存在 |
+| 安装 | 全能签 `AXProMax-fix3.ipa` → 数据容器 `451BC356…`，签名 `iPhone Distribution: James Walker (BN9FBSM8L6)` |
+
+复验步骤与结果：
+
+| 步骤 | 观测 | 证据 |
 | --- | --- | --- |
-| 公告卡“OK”点了不消失 | `onTap` 从未赋值 | `AXMenuViewController` 在 `viewDidLoad` 接线：隐藏卡片并 `rebuild()` |
-| HUD 标题被状态栏时间遮挡 | 截图左上角 `AX HUD · REIMPL` 与 `22:46` 重叠 | 标题 y 改为 `safeAreaInsets.top + 4` |
-| Release 包仍绘制调试十字线 | 截图中心十字穿过演示标题 | 参考叠加层整体收进 `#if DEBUG` |
+| Mock 启动 | 菜单展开，公告卡显示，无 `AX HUD` 标题、无中心十字线 | `dist/device-fix3-launch.png` |
+| 点公告“OK” | 卡片立即消失，内容上移 | `dist/device-fix3-notice-ok.png` |
+| 读设备 prefs | `ax.notice.dismissed = 3`、`ax.notice.revision = 3`、`ax.license.status = 0`、`ax.menu.item.scale = 1.4` | `dist/device-prefs-fix3.plist` |
+| SIGKILL 2214 后带同 env 重启 | 公告卡不再出现，其余状态保留 | `dist/device-fix3-relaunch.png` |
+| 收起后点宿主页“切换 HUD 菜单” | 触摸穿透 HUD 宿主窗口，菜单重新展开 | `dist/device-fix3-passthrough.png` |
+| `core-device rotate left` ×2 | 返回 `currentDeviceOrientation: "portrait"`，设备未旋转，横屏布局无法验证 | `dist/device-fix3-rotate2.png`（1179×2556） |
 
-修复后本地校验：`Ran 23 tests ... OK`、`checked 36 Swift files, 0 structural error(s)`；
-新 IPA 需重新自签安装后复验上述三项。
+修复后本地校验：`Ran 23 tests ... OK`、`checked 36 Swift files, 0 structural error(s)`。
