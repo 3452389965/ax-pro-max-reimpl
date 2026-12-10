@@ -55,10 +55,12 @@ public final class AXPiPOverlay: NSObject {
     /// 否则 PiP 内容源拿不到可用尺寸。
     public func attach(to window: UIWindow) {
         guard hostView == nil else { return }
-        let host = UIView(frame: CGRect(x: -400, y: -400, width: 160, height: 160))
+        // 内容源要求图层挂在可见窗口里；用 1pt、alpha 0.01 的宿主视图，
+        // 既满足“在屏上”，又不会被看见，也不吃触摸。
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
         host.backgroundColor = .clear
         host.isUserInteractionEnabled = false
-        host.alpha = 0.02
+        host.alpha = 0.01
         displayLayer.frame = host.bounds
         host.layer.addSublayer(displayLayer)
         window.addSubview(host)

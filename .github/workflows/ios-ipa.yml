@@ -61,10 +61,11 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
-          FW=$(find build/sym -maxdepth 4 -name 'AXGameHook.framework' -print -quit)
-          test -n "$FW"
+          FW=build/sym/Release-iphoneos/AXGameHook.framework
+          test -d "$FW"
           mkdir -p build/hook
           cp -R "$FW" build/hook/
+          ls -l build/hook/AXGameHook.framework
           cd build/hook
           zip -qry AXGameHook-framework.zip AXGameHook.framework
           ls -l AXGameHook-framework.zip
