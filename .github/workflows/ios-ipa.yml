@@ -1,0 +1,52 @@
+name: ios-ipa
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/ios-ipa.yml"
+
+jobs:
+  build-ipa:
+    runs-on: macos-15-intel
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: reimpl/app
+        run: xcodegen generate
+
+      - name: Archive unsigned app
+        working-directory: reimpl/app
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project AXProMaxApp.xcodeproj \
+            -scheme AXProMaxApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/AXProMax.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        working-directory: reimpl/app
+        run: |
+          set -euo pipefail
+          APP=$(find build/AXProMax.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          zip -qry AXProMax-unsigned.ipa Payload
+          ls -l AXProMax-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AXProMax-unsigned-ipa
+          path: reimpl/app/build/AXProMax-unsigned.ipa
