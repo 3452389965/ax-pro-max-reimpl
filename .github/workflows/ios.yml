@@ -25,8 +25,10 @@ jobs:
       - name: Python reference tests
         working-directory: reimpl
         run: |
-          python3 -m pip install --quiet cryptography
-          python3 -m unittest discover -s pytests -v
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --quiet cryptography
+          python -m unittest discover -s pytests -v
 
   ios-build:
     runs-on: macos-15-intel
