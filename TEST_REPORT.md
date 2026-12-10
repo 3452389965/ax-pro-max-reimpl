@@ -224,6 +224,7 @@ App 在模拟器上可启动并完成首屏渲染；iOS 18.1 真机（未越狱�
 | 点“收起” | 菜单收起，右下出现 AX 悬浮球 | `device-collapsed.png` |
 | 点 AX 悬浮球 | 菜单重新展开 | `device-reopen.png` |
 | 点“技能”页签 | 页签选中态与内容切换 | `device-tab-skill.png` |
+| 点“信息”页签 | 显示“版本 1.6.0 / 更新日志” | `device-tab-info.png` |
 | 关“录屏遮挡” | 开关变灰，`ax.menu.item.capture = 0.0` | `device-toggle-off.png` |
 | 杀进程重启 | 开关仍为关，probe 再次成功 | `device-relaunch.png` |
 | 拖动“界面缩放” 1.00 → 1.22 | 数值与滑块同步，`ax.menu.item.scale = 1.2162` | `device-zoom.png` |

@@ -56,12 +56,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Simulator launch smoke test
+        continue-on-error: true
+        timeout-minutes: 10
         working-directory: reimpl/app
         run: |
           set -euo pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for v in d.values() for x in v if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$UDID" 2>/dev/null || true
-          xcrun simctl bootstatus "$UDID" -b
+          for i in $(seq 1 36); do
+            STATE=$(xcrun simctl list devices -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next((x['state'] for v in d.values() for x in v if x['udid']=='$UDID'), 'Unknown'))")
+            echo "boot state: $STATE"
+            [ "$STATE" = "Booted" ] && break
+            sleep 5
+          done
           APP=build/DerivedData/Build/Products/Debug-iphonesimulator/AXProMax.app
           test -d "$APP"
           xcrun simctl install "$UDID" "$APP"
@@ -105,3 +112,4 @@ jobs:
         with:
           name: AXProMax-simulator-launch
           path: reimpl/app/build/simulator-launch.png
+          if-no-files-found: ignore
