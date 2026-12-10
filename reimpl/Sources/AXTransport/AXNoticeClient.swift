@@ -1,4 +1,5 @@
 import Foundation
+import AXCore
 
 public final class AXNoticeClient {
     private let config: AXProtocolConfig

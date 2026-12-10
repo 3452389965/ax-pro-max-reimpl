@@ -1,4 +1,5 @@
 import Foundation
+import AXCore
 
 public enum AXEnvelopeCodec {
     public static let probePrefix = "AXNET-V1"

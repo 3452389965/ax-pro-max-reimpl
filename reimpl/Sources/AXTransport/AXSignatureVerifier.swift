@@ -1,4 +1,5 @@
 import Foundation
+import AXCore
 import Security
 
 public final class AXSignatureVerifier {
