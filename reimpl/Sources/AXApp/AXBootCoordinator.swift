@@ -7,14 +7,22 @@ import AXTransport
 /// (`FUN_10111ae34` / `FUN_10111b3a8`, status 0/60/65/100).
 public enum AXBootPhase: Equatable {
     case idle
+    /// 首启：等待用户输入卡密。原版首屏明文「请输入有效卡密完成激活」
+    /// （`__AXTEXT,__ustring`，file off 0x10b342e）。
+    case activation
     case probing
     case ready
+    /// 服务端不可达但本地已有非空卡密。1.6.0 公益版公告原文：
+    /// 「输入任意非空卡密即可激活」，服务端只影响公告与在线校验。
+    case offline(String)
     case denied(String)
     case unavailable(String)
 
     public var isReady: Bool {
-        if case .ready = self { return true }
-        return false
+        switch self {
+        case .ready, .offline: return true
+        default: return false
+        }
     }
 }
 
@@ -42,6 +50,31 @@ public final class AXBootCoordinator {
     public func start() async {
         guard !started else { return }
         started = true
+
+        guard !cardCode.isEmpty else {
+            setPhase(.activation)
+            return
+        }
+        await runProbe()
+    }
+
+    /// 卡密入口。原版 1.6.0 为公益版，公告明文写明任意非空卡密即可激活，
+    /// 因此这里只校验非空，随后立即走 probe；probe 失败降级为离线态。
+    public func activate(card: String) async {
+        let trimmed = card.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        store.set(trimmed, for: .cardCode)
+        started = false
+        await start()
+    }
+
+    public var currentCard: String { cardCode }
+
+    private var cardCode: String {
+        (store.string(.cardCode) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func runProbe() async {
         setPhase(.probing)
 
         let result = await license.probe()
@@ -55,9 +88,9 @@ public final class AXBootCoordinator {
         case .denied:
             setPhase(.denied(result.detail.isEmpty ? "授权被拒绝（100）" : result.detail))
         case .timeout:
-            setPhase(.unavailable("授权服务超时（60）"))
+            setPhase(.offline("授权服务超时（60），离线模式"))
         case .transportError:
-            setPhase(.unavailable(result.detail.isEmpty ? "授权服务不可用（65）" : result.detail))
+            setPhase(.offline(result.detail.isEmpty ? "授权服务不可用（65），离线模式" : result.detail))
         }
     }
 

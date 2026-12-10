@@ -5,6 +5,7 @@ public final class AXStore {
     public enum Key: String {
         case licenseStatus = "ax.license.status"
         case licenseReadyAt = "ax.license.ready_at"
+        case cardCode = "ax.license.card"
         case noticeRevision = "ax.notice.revision"
         case noticePayload = "ax.notice.payload"
         case noticeDismissed = "ax.notice.dismissed"

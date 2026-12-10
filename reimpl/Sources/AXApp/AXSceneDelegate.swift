@@ -32,6 +32,13 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
             hud?.hudViewController.toggleMenu()
         }
 
+        demo.onActivate = { [weak self] card in
+            guard let self else { return }
+            Task { @MainActor in
+                await self.boot?.activate(card: card)
+            }
+        }
+
         hud.hudViewController.onRetry = { [weak self] in
             guard let self else { return }
             Task { @MainActor in
@@ -42,8 +49,9 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
         do {
             let boot = try AXBootCoordinator(config: makeConfig())
             self.boot = boot
-            boot.onPhaseChange = { [weak hud] phase in
+            boot.onPhaseChange = { [weak hud, weak demo] phase in
                 hud?.hudViewController.apply(phase: phase)
+                demo?.setActivationVisible(phase == .activation)
             }
             boot.onNotice = { [weak hud] notice in
                 hud?.hudViewController.show(notice: notice)

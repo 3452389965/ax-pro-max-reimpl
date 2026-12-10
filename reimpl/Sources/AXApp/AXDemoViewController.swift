@@ -5,10 +5,13 @@ import UIKit
 /// touches outside the menu still reach the lower window.
 public final class AXDemoViewController: UIViewController {
     public var onToggleHUD: (() -> Void)?
+    public var onActivate: ((String) -> Void)?
 
     private let gradient = CAGradientLayer()
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
+    private let cardField = UITextField()
+    private let activateButton = UIButton(type: .system)
     private let toggleButton = UIButton(type: .system)
 
     public override func viewDidLoad() {
@@ -34,6 +37,23 @@ public final class AXDemoViewController: UIViewController {
         subtitleLabel.textColor = UIColor(white: 0.68, alpha: 1)
         subtitleLabel.textAlignment = .center
 
+        cardField.placeholder = "请输入卡密（任意非空）"
+        cardField.borderStyle = .roundedRect
+        cardField.autocapitalizationType = .none
+        cardField.autocorrectionType = .no
+        cardField.textColor = .white
+        cardField.tintColor = UIColor(red: 0.55, green: 0.86, blue: 1, alpha: 1)
+        cardField.backgroundColor = UIColor(white: 1, alpha: 0.08)
+        cardField.isHidden = true
+
+        activateButton.setTitle("激活", for: .normal)
+        activateButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        activateButton.setTitleColor(UIColor(red: 0.55, green: 0.86, blue: 1, alpha: 1), for: .normal)
+        activateButton.backgroundColor = UIColor(white: 1, alpha: 0.08)
+        activateButton.layer.cornerRadius = 12
+        activateButton.addTarget(self, action: #selector(activateTapped), for: .touchUpInside)
+        activateButton.isHidden = true
+
         toggleButton.setTitle("切换 HUD 菜单", for: .normal)
         toggleButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         toggleButton.setTitleColor(UIColor(red: 0.55, green: 0.86, blue: 1, alpha: 1), for: .normal)
@@ -41,7 +61,7 @@ public final class AXDemoViewController: UIViewController {
         toggleButton.layer.cornerRadius = 12
         toggleButton.addTarget(self, action: #selector(toggleTapped), for: .touchUpInside)
 
-        let stack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel, toggleButton])
+        let stack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel, cardField, activateButton, toggleButton])
         stack.axis = .vertical
         stack.spacing = 12
         stack.alignment = .center
@@ -50,9 +70,21 @@ public final class AXDemoViewController: UIViewController {
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            cardField.widthAnchor.constraint(equalToConstant: 240),
+            cardField.heightAnchor.constraint(equalToConstant: 38),
+            activateButton.widthAnchor.constraint(equalToConstant: 180),
+            activateButton.heightAnchor.constraint(equalToConstant: 42),
             toggleButton.widthAnchor.constraint(equalToConstant: 180),
             toggleButton.heightAnchor.constraint(equalToConstant: 42)
         ])
+    }
+
+    /// 首启显示卡密输入；激活后隐藏。原版首屏即此流程
+    /// （`__AXTEXT,__ustring`：请输入有效卡密完成激活 / 我已了解）。
+    public func setActivationVisible(_ visible: Bool) {
+        cardField.isHidden = !visible
+        activateButton.isHidden = !visible
+        toggleButton.isHidden = visible
     }
 
     public override func viewDidLayoutSubviews() {
@@ -62,6 +94,10 @@ public final class AXDemoViewController: UIViewController {
 
     @objc private func toggleTapped() {
         onToggleHUD?()
+    }
+
+    @objc private func activateTapped() {
+        onActivate?(cardField.text ?? "")
     }
 }
 #endif

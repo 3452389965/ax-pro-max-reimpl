@@ -198,6 +198,13 @@ public final class AXHUDViewController: UIViewController {
         case .ready:
             statusBanner.isHidden = true
             setMenuVisible(true, compact: false)
+        case .offline:
+            // 服务端不可达不影响菜单可用性：原版离线时同样出 HUD。
+            statusBanner.isHidden = true
+            setMenuVisible(true, compact: true)
+        case .activation:
+            showStatus("请输入有效卡密完成激活", retry: false)
+            setMenuVisible(false, compact: false)
         case .probing:
             showStatus("正在校验授权…", retry: false)
             setMenuVisible(false, compact: false)
