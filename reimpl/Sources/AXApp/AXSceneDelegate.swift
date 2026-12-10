@@ -32,22 +32,14 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
             hud?.hudViewController.toggleMenu()
         }
 
-        // 跨应用悬浮窗：PiP 内容源必须挂在窗口里的图层上。
-        let pip = AXPiPOverlay.shared
-        pip.attach(to: hud)
-        pip.onToggleMenu = { [weak hud] in
-            hud?.hudViewController.toggleMenu()
-        }
-        demo.onTogglePiP = { enabled in
-            AXPiPOverlay.shared.setEnabled(enabled)
-        }
+        // 悬浮球几何参数：菜单里的直径 / 不透明度直接驱动 HUD 窗口内的球。
         hud.hudViewController.onMenuItemChanged = { item in
-            guard item.id == "pip.enabled" else { return }
-            let on = AXStore().doubleValue(forKey: item.storageKey) != 0
-            AXPiPOverlay.shared.setEnabled(on)
-        }
-        if AXStore().doubleValue(forKey: "ax.menu.item.pip.enabled") != 0 {
-            pip.setEnabled(true)
+            switch item.id {
+            case "ball.size", "ball.alpha":
+                hud?.hudViewController.applyBallPreferences()
+            default:
+                break
+            }
         }
 
         demo.onActivate = { [weak self] card in

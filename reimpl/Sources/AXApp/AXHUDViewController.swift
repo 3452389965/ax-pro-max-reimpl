@@ -183,6 +183,7 @@ public final class AXHUDViewController: UIViewController {
         setupMenu()
         setupCompactButton()
         setupStatusBanner()
+        applyBallPreferences()
     }
 
     public override func viewDidLayoutSubviews() {
@@ -233,6 +234,21 @@ public final class AXHUDViewController: UIViewController {
         } else {
             setMenuVisible(true, compact: false)
         }
+    }
+
+    /// 悬浮球几何：菜单里的「球体直径 / 不透明度」直接改 compact 球的
+    /// 尺寸与 alpha。原版悬浮球即这一形态（无播放控件、无画中画外框）。
+    public func applyBallPreferences() {
+        loadViewIfNeeded()
+        let store = AXStore()
+        let sizeKey = "ax.menu.item.ball.size"
+        let alphaKey = "ax.menu.item.ball.alpha"
+        let size = store.hasValue(forKey: sizeKey) ? store.doubleValue(forKey: sizeKey) : 54
+        let alpha = store.hasValue(forKey: alphaKey) ? store.doubleValue(forKey: alphaKey) : 0.96
+        let clamped = CGFloat(max(40, min(80, size)))
+        geometry.compactSize = CGSize(width: clamped, height: clamped)
+        compactButton.alpha = CGFloat(max(0.3, min(1.0, alpha)))
+        layoutHUD()
     }
 
     /// Touch pass-through test used by `AXHUDHostWindow.hitTest`.

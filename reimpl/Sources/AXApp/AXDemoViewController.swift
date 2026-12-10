@@ -6,7 +6,6 @@ import UIKit
 public final class AXDemoViewController: UIViewController {
     public var onToggleHUD: (() -> Void)?
     public var onActivate: ((String) -> Void)?
-    public var onTogglePiP: ((Bool) -> Void)?
 
     private let gradient = CAGradientLayer()
     private let titleLabel = UILabel()
@@ -14,8 +13,6 @@ public final class AXDemoViewController: UIViewController {
     private let cardField = UITextField()
     private let activateButton = UIButton(type: .system)
     private let toggleButton = UIButton(type: .system)
-    private let pipButton = UIButton(type: .system)
-    private var pipOn = false
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -64,14 +61,7 @@ public final class AXDemoViewController: UIViewController {
         toggleButton.layer.cornerRadius = 12
         toggleButton.addTarget(self, action: #selector(toggleTapped), for: .touchUpInside)
 
-        pipButton.setTitle("跨应用悬浮窗：关", for: .normal)
-        pipButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
-        pipButton.setTitleColor(UIColor(red: 0.55, green: 0.86, blue: 1, alpha: 1), for: .normal)
-        pipButton.backgroundColor = UIColor(white: 1, alpha: 0.08)
-        pipButton.layer.cornerRadius = 12
-        pipButton.addTarget(self, action: #selector(pipTapped), for: .touchUpInside)
-
-        let stack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel, cardField, activateButton, toggleButton, pipButton])
+        let stack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel, cardField, activateButton, toggleButton])
         stack.axis = .vertical
         stack.spacing = 12
         stack.alignment = .center
@@ -85,9 +75,7 @@ public final class AXDemoViewController: UIViewController {
             activateButton.widthAnchor.constraint(equalToConstant: 180),
             activateButton.heightAnchor.constraint(equalToConstant: 42),
             toggleButton.widthAnchor.constraint(equalToConstant: 180),
-            toggleButton.heightAnchor.constraint(equalToConstant: 42),
-            pipButton.widthAnchor.constraint(equalToConstant: 180),
-            pipButton.heightAnchor.constraint(equalToConstant: 42)
+            toggleButton.heightAnchor.constraint(equalToConstant: 42)
         ])
     }
 
@@ -97,7 +85,6 @@ public final class AXDemoViewController: UIViewController {
         cardField.isHidden = !visible
         activateButton.isHidden = !visible
         toggleButton.isHidden = visible
-        pipButton.isHidden = visible
     }
 
     public override func viewDidLayoutSubviews() {
@@ -113,10 +100,5 @@ public final class AXDemoViewController: UIViewController {
         onActivate?(cardField.text ?? "")
     }
 
-    @objc private func pipTapped() {
-        pipOn.toggle()
-        pipButton.setTitle(pipOn ? "跨应用悬浮窗：开" : "跨应用悬浮窗：关", for: .normal)
-        onTogglePiP?(pipOn)
-    }
 }
 #endif

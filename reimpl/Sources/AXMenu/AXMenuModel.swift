@@ -77,9 +77,10 @@ public final class AXMenuModel {
                 AXMenuSection(title: "显示", items: [
                     AXMenuItem(id: "scale", title: "界面缩放", kind: .slider(min: 0.8, max: 1.4), defaultValue: 1.0)
                 ]),
-                AXMenuSection(title: "悬浮窗", items: [
-                    AXMenuItem(id: "pip.enabled", title: "跨应用悬浮窗", kind: .toggle, defaultValue: 0),
-                    AXMenuItem(id: "pip.hint", title: "画中画承载 · 需音频后台", kind: .button)
+                AXMenuSection(title: "悬浮球", items: [
+                    AXMenuItem(id: "ball.size", title: "球体直径", kind: .slider(min: 40, max: 80), defaultValue: 54),
+                    AXMenuItem(id: "ball.alpha", title: "不透明度", kind: .slider(min: 0.3, max: 1.0), defaultValue: 0.96),
+                    AXMenuItem(id: "ball.hint", title: "跨 App 需注入宿主 · 见注入说明", kind: .button)
                 ])
             ]),
             AXMenuPage(tab: tabs[1], sections: [
