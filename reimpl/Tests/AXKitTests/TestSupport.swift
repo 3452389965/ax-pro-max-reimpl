@@ -6,27 +6,46 @@ import AXTransport
 enum FixtureLoader {
     private final class BundleToken {}
 
-    private static var bundle: Bundle {
+    private static var bundles: [Bundle] {
         #if SWIFT_PACKAGE
-        return Bundle.module
+        return [Bundle.module]
         #else
-        return Bundle(for: BundleToken.self)
+        return [Bundle(for: BundleToken.self), Bundle.main]
         #endif
     }
 
     static func data(_ name: String) throws -> Data {
-        guard let url = bundle.url(
-            forResource: name,
-            withExtension: nil,
-            subdirectory: "Fixtures"
-        ) else {
-            throw NSError(
-                domain: "AXKitTests",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "missing fixture \(name)"]
-            )
+        for bundle in bundles {
+            if let url = bundle.url(
+                forResource: name,
+                withExtension: nil,
+                subdirectory: "Fixtures"
+            ) {
+                return try Data(contentsOf: url)
+            }
+            if let url = bundle.url(forResource: name, withExtension: nil) {
+                return try Data(contentsOf: url)
+            }
+            let direct = bundle.bundleURL
+                .appendingPathComponent("Fixtures")
+                .appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: direct.path) {
+                return try Data(contentsOf: direct)
+            }
+            if let resourceURL = bundle.resourceURL {
+                let viaResource = resourceURL
+                    .appendingPathComponent("Fixtures")
+                    .appendingPathComponent(name)
+                if FileManager.default.fileExists(atPath: viaResource.path) {
+                    return try Data(contentsOf: viaResource)
+                }
+            }
         }
-        return try Data(contentsOf: url)
+        throw NSError(
+            domain: "AXKitTests",
+            code: 1,
+            userInfo: [NSLocalizedDescriptionKey: "missing fixture \(name)"]
+        )
     }
 }
 

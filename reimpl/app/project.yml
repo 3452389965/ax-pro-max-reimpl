@@ -41,9 +41,9 @@ targets:
       - path: ../Tests/AXKitTests
         excludes:
           - Fixtures
-    resources:
       - path: ../Tests/AXKitTests/Fixtures
         type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.axpro.reimpl.tests
