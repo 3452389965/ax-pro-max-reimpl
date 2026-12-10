@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026-12-10 · 模拟器启动冒烟与截图证据
+
+新增：
+- workflow `Simulator launch smoke test`：boot 模拟器 → 安装 Debug `.app` →
+  `simctl launch com.axpro.reimpl` → 8 s 后 `launchctl list` 校验进程存活 →
+  `simctl io screenshot`
+- 新 artifact `AXProMax-simulator-launch`（2,941,725 B PNG）
+
+验证（run 48566090122，commit `5fa07f2`，两 job 全绿）：
+- 模拟器 33 项测试通过，`TEST SUCCEEDED`
+- 日志 `AXProMax process alive 8s after launch`
+- 截图可见：顶部 `AX HUD · REIMPL`、授权横幅“正在校验授权…”、
+  演示页 “AX Pro Max / 功能复刻 · HUD 宿主演示 / 切换 HUD 菜单”
+- IPA 121,873 B，SHA-256 `CDC7127B…4AFFB817`；主二进制哈希与上一构建一致
+  （`2EE7972A…16AACF7D`），差异仅来自 zip 元数据
+
 ## 2026-12-10 · CI 构建打通：unsigned IPA 产出
 
 修复：

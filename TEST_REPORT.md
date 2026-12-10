@@ -86,7 +86,7 @@ notice: status=0 revision=3 title='AX Pro Max 1.6.0'
 PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，status 65），
 说明 PKCS#1/SPKI 双格式路径与 Swift `AXDER` 行为一致。
 
-## 2. 已编写、待 CI 执行（本机无 Swift/Xcode）
+## 2. Swift 单测（CI 已执行，本机无 Swift/Xcode）
 
 `Tests/AXKitTests` 共 6 个测试文件：
 
@@ -101,9 +101,9 @@ PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，s
 
 执行入口：
 
-- macOS：`cd reimpl && swift test --parallel`
+- macOS：`cd reimpl && swift test`
 - 模拟器：`.github/workflows/ios.yml` 的 `ios-build` job
-- 本机 Windows：无法执行，未伪造结果
+- 本机 Windows：无法执行，结果以 CI 日志为准（见第 6 节）
 
 ## 3. 差分测试矩阵
 
@@ -132,8 +132,8 @@ PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，s
 
 | 项 | 原因 | 后续 |
 | --- | --- | --- |
-| Swift 编译 | Windows 无 Swift/Xcode | CI `swift test` + `xcodebuild` |
-| 模拟器 UI 截图对比 | 本机无法运行 iOS | CI artifact 或 Mac |
+| Swift 编译 | Windows 无 Swift/Xcode | 已由 CI 完成（31 + 33 项测试） |
+| 模拟器 UI 截图对比 | 本机无法运行 iOS | 已由 CI 产出 `simulator-launch.png`；原版对照截图仍缺 |
 | 真机触摸透传 / 旋转 | 设备未越狱但可装自签 App；本轮未装 | 用 CI unsigned IPA 自签安装 |
 | 原版运行时差分 | 无原版运行环境 | 需要越狱设备或原版日志 |
 | 内核 / HID | iOS 18.1 未越狱，SPTM/PPL 限制 | 仅保留接口与文档 |
@@ -141,14 +141,15 @@ PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，s
 ## 5. 结论
 
 协议层 23 项 Python 测试与 31 项 Swift SPM 测试已在 CI 全绿；iOS 模拟器
-33 项测试通过，`xcodebuild archive` 产出 unsigned IPA
-（`dist/AXProMax-unsigned.ipa`）。HUD/菜单为结构级复刻，像素与交互一致性
-需要真机或模拟器截图后继续收敛；设备侧内核/HID 能力未实现。
+33 项测试通过，启动冒烟测试确认进程存活 8 s 并产出截图；
+`xcodebuild archive` 产出 unsigned IPA（`dist/AXProMax-unsigned.ipa`）。
+HUD/菜单为结构级复刻，像素与交互一致性仍需与原版截图对照；设备侧
+内核/HID 能力未实现。
 
-## 6. CI 构建与产物验证（2026-12-10 14:14 完成）
+## 6. CI 构建与产物验证（2026-12-10 14:31 完成）
 
-运行：[48563387442](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48563387442)，
-commit `a014ca3`，两个 job 均 `success`。
+运行：[48566090122](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48566090122)，
+commit `5fa07f2`，两个 job 均 `success`。
 
 | 阶段 | 命令 | 结果 |
 | --- | --- | --- |
@@ -156,6 +157,7 @@ commit `a014ca3`，两个 job 均 `success`。
 | fixture 公钥一致性 | `python3 tools/check_fixture_keys.py` | success |
 | Python 参考实现 | `python -m unittest discover -s pytests -v` | Ran 23 tests, OK |
 | 模拟器单测 | `xcodebuild test`（iPhone simulator, x86_64） | Executed 33 tests, 0 failures, TEST SUCCEEDED |
+| 启动冒烟 | `simctl install` + `simctl launch` + 8 s 后 `launchctl list` | 进程存活；截图 2,941,725 B |
 | Release 归档 | `xcodebuild archive`（generic/platform=iOS） | ARCHIVE SUCCEEDED |
 | 打包 | `zip -qry AXProMax-unsigned.ipa Payload` | 121,873 B |
 
@@ -163,14 +165,16 @@ commit `a014ca3`，两个 job 均 `success`。
 
 | 项 | 值 |
 | --- | --- |
-| 本地文件 | `dist/AXProMax-unsigned.ipa`（artifact `16414795308`） |
-| SHA-256 | `D11FB6A027A2D26CD03C7991DE674AA4309E0528BAF839EF5796D438C6CD273B` |
+| 本地文件 | `dist/AXProMax-unsigned.ipa`（artifact `16416158688`） |
+| SHA-256 | `CDC7127B016FCEC4F1AA904E35325C2CD898600564BDE11005ECD5DD4AFFB817` |
 | 主二进制 | `Payload/AXProMax.app/AXProMax`，328,256 B，SHA-256 `2EE7972ACD8C0701708C222C8ECC34BB6ABC784CF122C4A4D3C2352116AACF7D` |
 | Bundle ID / 版本 | `com.axpro.reimpl` / 1.6.0 (1) |
 | 最低系统 | iOS 16.0；`UIDeviceFamily` 1,2 |
 | 架构 | thin arm64（`0x0100000C`，subtype 0） |
 | 签名状态 | 无 `_CodeSignature`、无 `embedded.mobileprovision`（unsigned，需自签） |
+| 启动截图 | `dist/shot/simulator-launch.png`（artifact `16416223544`） |
 
-该 IPA 由 CI 真实编译产出，已解包核对 Info.plist 与 Mach-O 头。安装需在
-用户侧用全能签自签；iOS 18.1 未越狱设备上的启动、HUD 渲染与触摸透传
-`[运行时未验证]`，需安装后补截图与设备日志。
+启动截图内容：顶部 `AX HUD · REIMPL`，授权横幅“正在校验授权…”，
+演示页 “AX Pro Max / 功能复刻 · HUD 宿主演示 / 切换 HUD 菜单”。说明
+App 在模拟器上可启动并完成首屏渲染；iOS 18.1 真机（未越狱）上的安装、
+触摸透传与旋转 `[运行时未验证]`，需自签安装后补设备日志。

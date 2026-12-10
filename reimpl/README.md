@@ -65,14 +65,15 @@ python tools/check_fixture_keys.py
 `.github/workflows/ios.yml`，两个 job 均跑 `macos-15-intel`：
 
 - `protocol-tests`：`swift test`（31 项）+ fixture 公钥一致性 + Python（23 项）
-- `ios-build`：XcodeGen 生成工程 → 模拟器测试（33 项）→ Release archive →
-  上传 `AXProMax-unsigned-ipa` artifact
+- `ios-build`：XcodeGen 生成工程 → 模拟器测试（33 项）→ 启动冒烟
+  （launch + 8 s 存活校验 + 截图）→ Release archive → 上传
+  `AXProMax-unsigned-ipa` / `AXProMax-simulator-launch` artifact
 
 最近一次全绿：run
-[48563387442](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48563387442)，
-commit `a014ca3`。产物 `dist/AXProMax-unsigned.ipa`（121,873 B，SHA-256
-`D11FB6A0…C6CD273B`），bundle `com.axpro.reimpl` 1.6.0，thin arm64，未签名，
-用全能签自签后安装。
+[48566090122](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48566090122)，
+commit `5fa07f2`。产物 `dist/AXProMax-unsigned.ipa`（121,873 B，SHA-256
+`CDC7127B…4AFFB817`），bundle `com.axpro.reimpl` 1.6.0，thin arm64，未签名，
+用全能签自签后安装；模拟器启动截图在 `dist/shot/simulator-launch.png`。
 
 ### Mock 服务端
 
