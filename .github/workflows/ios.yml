@@ -1,0 +1,83 @@
+name: ios
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  protocol-tests:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Swift tests (protocol, KV, HUD geometry)
+        working-directory: reimpl
+        run: swift test --parallel
+
+      - name: Fixture key consistency
+        working-directory: reimpl
+        run: python3 tools/check_fixture_keys.py
+
+      - name: Python reference tests
+        working-directory: reimpl
+        run: |
+          python3 -m pip install --quiet cryptography
+          python3 -m unittest discover -s pytests -v
+
+  ios-build:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: reimpl/app
+        run: xcodegen generate
+
+      - name: Run simulator tests
+        working-directory: reimpl/app
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for v in d.values() for x in v if x['name'].startswith('iPhone')))")
+          echo "simulator: $UDID"
+          xcodebuild test \
+            -project AXProMaxApp.xcodeproj \
+            -scheme AXProMaxApp \
+            -destination "id=$UDID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Archive unsigned app
+        working-directory: reimpl/app
+        run: |
+          xcodebuild archive \
+            -project AXProMaxApp.xcodeproj \
+            -scheme AXProMaxApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/AXProMax.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        working-directory: reimpl/app
+        run: |
+          APP=$(find build/AXProMax.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          zip -qry AXProMax-unsigned.ipa Payload
+          ls -l AXProMax-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AXProMax-unsigned-ipa
+          path: reimpl/app/build/AXProMax-unsigned.ipa

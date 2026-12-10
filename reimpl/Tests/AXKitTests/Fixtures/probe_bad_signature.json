@@ -1,0 +1,5 @@
+{
+  "nonce": "0123456789abcdef0123456789abcdef",
+  "payload": "{\"schema\":1,\"scope\":\"ax.transport.probe\",\"app_key\":\"ak_opus_card_152_20261101\",\"ready\":true,\"issued_at\":1765000000.0}",
+  "signature": "u5Oix5qBNBxHYJ4klTB6D1nb6cZbdgOCC4o0yqu9nRcehSRCGKa0X7GjHWT+dpi/b4pDmT7WOmMA/yzquSKr/bs+d7J03/lM1fSHmADUgVWHT/x93BzraQBnl+JDYKXGpPSn46ny3vCCDcNtdcpWcYHcPPLESXhw3ZtgjTnWz9yJ6p4YHu5QyMMakhVR0jjkZgSozY+apFSQ/ynjO3DLq7/LDSb1UZIlOVNBbcRsSzS+yxHbhZ2DDZ9mZxrcRHom8YB7GT5ujwNvOhR9SSrf/RMwCuDC7TkXmCYaRs/Qxrdfv2sHDUWZDPPqSa6ZdQ9q+rA5IcS6l12IagH7wRsIoA=="
+}

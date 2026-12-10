@@ -1,0 +1,146 @@
+# TEST REPORT — AX Pro Max 1.6.0 复刻
+
+日期：2026-12-10
+主机：Windows 10 19045 / Python 3.14.6 / cryptography 49.0.0
+样本：`AX Pro Max_v1.6.0.ipa`，SHA-256 `CC63F8E1…06392BB5`
+
+## 1. 已执行（本机真实运行）
+
+### 1.1 Python 协议与 Mock 回归
+
+命令：
+
+```powershell
+cd reimpl
+python -m unittest discover -s pytests -v
+```
+
+结果：**23/23 通过**，耗时约 0.9 s。
+
+| 用例 | 断言 | 结果 |
+| --- | --- | --- |
+| `test_probe_ok` | status 0、ready=true、scope 正确 | PASS |
+| `test_probe_denied` | status 100、ready=false | PASS |
+| `test_probe_bad_signature` | status 100、detail 含 signature | PASS |
+| `test_probe_nonce_mismatch` | status 100、detail 含 nonce | PASS |
+| `test_probe_stale_issued_at` | status 100、±120s 窗口 | PASS |
+| `test_probe_wrong_scope` | status 100、detail 含 scope | PASS |
+| `test_probe_timeout` | status 60 | PASS |
+| `test_replay_rejected` | 同 nonce 第二次请求 409 | PASS |
+| `test_notice_roundtrip` | AXUI-V1 验签 + notice 字段 | PASS |
+| `test_envelope_key_count` | 4 key 信封拒绝 | PASS |
+| `test_payload_swap_detected` | 改 payload 后签名失败（100） | PASS |
+| `test_kv_frame_roundtrip` | KVRESP-V1 编解码 | PASS |
+| `test_kv_request_rewrite` | KVREQ-V3 8 行、占位 key 重写 | PASS |
+| `test_probe_status_matrix` | ok/denied/bad_sig/nonce/stale/extra/schema/oversize → 0/100/100/100/100/65/65/65 | PASS |
+| `test_probe_ok_payload` | fixture 与参考实现一致 | PASS |
+| `test_notice_fixtures` | ok + partial 字段 | PASS |
+| `test_notice_wrong_scope_rejected` | 100 | PASS |
+| `test_kv_fixtures` | 两个 KV 帧解码一致 | PASS |
+| `test_notice_client_ok` | NoticeClient 走真实 HTTP，status 0 / revision 3 | PASS |
+| `test_notice_client_stale_revision` | 本地 revision 4 > 服务端 3 → 100 | PASS |
+| `test_notice_client_caches_revision` | 成功后写入 revision 与原始 payload | PASS |
+| `test_notice_client_replay_is_transport_error` | 同 nonce 第二次请求 409 → 65 | PASS |
+| `test_notice_field_type_rejected` | `title=5` / `revision="1"` → 65 | PASS |
+
+### 1.2 静态结构检查
+
+命令：
+
+```powershell
+python reimpl\tools\swift_syntax_check.py reimpl
+```
+
+结果：`checked 36 Swift files, 0 structural error(s)`。
+
+范围：括号/方括号/花括号配对、字符串/多行字符串/raw string 终止、
+块注释终止。**不是 Swift 编译器**，不能替代 CI 的 `swift test`。
+
+### 1.3 配置可解析性
+
+- `reimpl/app/project.yml`：PyYAML 解析通过，targets =
+  `AXProMaxApp`, `AXKitTests`。
+- `reimpl/app/Support/Info.plist`：plistlib 解析通过，
+  `CFBundleDisplayName=AX Pro Max`，
+  `UISceneDelegateClassName=AXApp.AXSceneDelegate`。
+- 全部 fixture JSON：Python `json.load` 通过（由 23 项测试间接覆盖）。
+
+### 1.4 参考 CLI 端到端（真实 HTTP）
+
+命令：
+
+```powershell
+python reimpl\tools\mockserver\server.py --port 8766 --scenario ok
+python reimpl\tools\axcli.py --base http://127.0.0.1:8766 `
+  --pubkey-file reimpl\tools\mockserver\keys\test_rsa_2048.pub.pem --notice
+```
+
+实测输出：
+
+```
+probe : status=0 ready=True
+notice: status=0 revision=3 title='AX Pro Max 1.6.0'
+```
+
+`--scenario denied` 时 `status=100`，退出码 100；把样本内嵌的 270 B
+PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，status 65），
+说明 PKCS#1/SPKI 双格式路径与 Swift `AXDER` 行为一致。
+
+## 2. 已编写、待 CI 执行（本机无 Swift/Xcode）
+
+`Tests/AXKitTests` 共 6 个测试文件：
+
+| 文件 | 覆盖 |
+| --- | --- |
+| `AXEnvelopeTests` | SPKI→PKCS#1（270 B）、签名串布局、信封 key 数、非 JSON |
+| `AXLicenseClientTests` | ok/denied/bad_sig/nonce/stale/extra/schema/oversize/500/timeout/transport |
+| `AXNoticeClientTests` | ok、scope、partial 默认空串、stale revision、坏签名 |
+| `AXKVTests` | KVRESP/KVLAUNCH、未知头、8 行规范化、行数错误 |
+| `AXHUDGeometryTests` | full 安全区、compact 命中、transition token |
+| `AXMenuModelTests` | 0 值持久化、逐行独立 key、7 页默认结构 |
+
+执行入口：
+
+- macOS：`cd reimpl && swift test --parallel`
+- 模拟器：`.github/workflows/ios.yml` 的 `ios-build` job
+- 本机 Windows：无法执行，未伪造结果
+
+## 3. 差分测试矩阵
+
+原版无法在本机运行（无越狱设备、无原版启动日志），因此“原版 vs 复刻”
+的运行时差分未执行。下表区分“静态证据已对齐”和“待运行时验证”。
+
+| 行为 | 原版证据 | 复刻实现 | 状态 |
+| --- | --- | --- | --- |
+| probe URL / 方法 | `FUN_10111ae34`，GET `/api/v1/client/probe` | `AXLicenseClient.probe()` | 静态对齐 |
+| nonce = UUID 去横线 | `FUN_10111ae34` | `makeNonce()` | 静态对齐 |
+| 请求头 X-App-Key/X-Version/X-Protocol-Version | `FUN_101116c7c` | `AXLicenseClient` | 静态对齐 |
+| 3s 请求 / 4s 资源 / 4s 总超时 | `FUN_10111ae34` | `withTimeout` + URLSession | 静态对齐 |
+| body ≤ 0x2000 | `FUN_10111b3a8` | `maxProbeBody` | 静态对齐 |
+| 3 key 信封 / nonce 32 / payload ≤ 0x1000 / sig ≤ 0x400 | `FUN_10111b3a8` | `AXEnvelopeCodec` + `validate` | 静态对齐 |
+| RSA-PSS-SHA256 + `AXNET-V1\npayload\nnonce` | `0x101135500` | `AXSignatureVerifier` | 静态对齐；fixture 实测 |
+| payload 5 key / scope / app_key / ready / ±120s | `FUN_10111b3a8` | `AXProbePayload` + `validate` | 静态对齐 |
+| 状态码 0/60/65/100 | `FUN_10111ae34` | `AXLicenseStatus` | 静态对齐 |
+| notice 单次 / 4s/5s / AXUI-V1 / ±300s | `FUN_10111d184` / `FUN_10111effc` | `AXNoticeClient` | 静态对齐 |
+| KV 帧头 / base64 / ≤0x4000 / 8 行 | `FUN_101114a60` / `FUN_101114c4c` | `AXKVEnvelope` | 静态对齐 |
+| HUD 六原语 / 图层池 | `AXHUDCoreAnimationRenderer` / `AXHUDReusableLayerPool` | `AXHUDRenderer` / `AXHUDLayerPool` | 结构对齐，像素未验证 |
+| 7 页页签 | `BYG6trFgTr5X` 字符串表 | `AXMenuTabDescriptor.defaults` | 页签名对齐，行内容为复刻布局 |
+| 菜单外触摸透传 | `_ignoresHitTest` 等 | `AXHUDHostWindow.hitTest` | 代码路径成立，真机未验证 |
+| 内核 / HID | XPF + 异常端口 + IOHID | 无实现 | 明确未实现 |
+
+## 4. 未通过 / 未执行
+
+| 项 | 原因 | 后续 |
+| --- | --- | --- |
+| Swift 编译 | Windows 无 Swift/Xcode | CI `swift test` + `xcodebuild` |
+| 模拟器 UI 截图对比 | 本机无法运行 iOS | CI artifact 或 Mac |
+| 真机触摸透传 / 旋转 | 设备未越狱但可装自签 App；本轮未装 | 用 CI unsigned IPA 自签安装 |
+| 原版运行时差分 | 无原版运行环境 | 需要越狱设备或原版日志 |
+| 内核 / HID | iOS 18.1 未越狱，SPTM/PPL 限制 | 仅保留接口与文档 |
+
+## 5. 结论
+
+协议层的可离线验证部分已经通过 23 项真实运行测试（含参考 CLI 对真实 HTTP
+Mock 的 probe/notice 联调）；Swift 层的编译与
+模拟器测试已写成 CI 流水线，但本机未执行，不能标记为“已验证”。
+HUD/菜单为结构级复刻，像素与交互一致性需要真机或模拟器截图后继续收敛。

@@ -1,0 +1,99 @@
+# CHANGELOG
+
+## 2026-12-10 · P3 收尾：notice 超时、UIView 构造、参考 CLI
+
+修复：
+- `AXNoticeClient` 改用 `config.noticeRequestTimeout`（此前误用
+  `probeRequestTimeout`，会让 notice 请求继承 probe 的 3 s 超时）
+- 4 个 UIView 子类改为显式 `(frame: .zero)` 构造，避免
+  “自定义 designated init 后不再继承 `init()`” 的编译风险：
+  `AXHUDCanvasView`、`AXStatusBannerView`、`AXCaptureShield`、`AXNoticeCardView`
+- `AXMenuModel` 去掉 `#if canImport(UIKit)` 包裹：它只依赖 Foundation/AXCore，
+  解除后 `swift test` 在 macOS 上也能覆盖逐行持久化用例
+
+新增：
+- `reimpl/axproto/notice.py`：Python `NoticeClient`，与 Swift 版同规则
+  （AXUI-V1、`ax.ui.notice`、±300 s、body ≤ 32 KiB、revision 单调）
+- `axproto.codec.normalize_notice`：五字段缺省 0/""、类型错误 → 65，
+  与 Swift `AXNotice.init(from:)` 的 `decodeIfPresent` 对齐
+- `reimpl/tools/axcli.py`：probe/notice 命令行，支持 PEM / SPKI / PKCS#1
+  三种公钥输入，`--json` 输出
+- Python 测试 18 → **23**：notice 客户端 ok / stale / cache / replay /
+  字段类型五条
+
+验证：
+- `python -m unittest discover -s pytests -v` → **23/23 PASS**
+- `python tools/swift_syntax_check.py reimpl` → **36 files, 0 structural error**
+- `axcli.py` 对本地 Mock 实跑：ok → `status=0`，denied → `status=100`
+
+## 2026-12-10 · P1–P3 复刻实现 + 交付骨架
+
+新增：
+- `PROTOCOL.md`：probe / notice / KV 完整规格（端点、头、信封、签名、
+  超时、状态码、未决项）
+- `reimpl/Sources/AXCore/`：`AXProtocolConfig`、模型、状态码、时钟、`AXStore`
+- `reimpl/Sources/AXTransport/`：DER、信封、RSA-PSS 验签、HTTP、
+  `AXLicenseClient`、`AXNoticeClient`、`AXKVEnvelope`
+- `reimpl/Sources/AXHUD/`：图层池、六原语渲染器、full/compact 几何、触摸路由
+- `reimpl/Sources/AXMenu/`：7 页菜单模型、公告卡、UIKit 面板
+- `reimpl/Sources/AXApp/`：启动协调器、App/SceneDelegate、HUD 宿主窗口、
+  演示宿主
+- `reimpl/app/`：`main.swift`、`Info.plist`、XcodeGen `project.yml`
+- `reimpl/Tests/AXKitTests/`：6 个 XCTest 文件 + 已签名 fixtures
+- `reimpl/pytests/test_fixtures.py`：fixture 与参考实现交叉验证
+- `reimpl/tools/gen_fixtures.py`：内存生成测试密钥、签名 fixtures
+- `reimpl/tools/swift_syntax_check.py`：Windows 侧结构自检
+- `.github/workflows/ios.yml`：macOS `swift test`、模拟器测试、unsigned IPA
+- `reimpl/README.md`、`TEST_REPORT.md`、`DIFF_REPORT.md`
+
+修复：
+- 状态码分层：字段类型/长度/JSON 结构 → 65；签名/nonce/scope/时间窗 → 100
+- `AXMenuModel` 每行独立存储 key，修复滑条共用 `menuSettings` 互相覆盖
+- `AXStore` 增加 `hasValue` 与 Double 存储，修复“0 值被默认值覆盖”
+- notice 五字段改为可选、缺省空串（与 `FUN_10111f4e8` 的部分结论一致）
+- `AXNoticeClient` 补签名长度上限检查
+- `AXHUDRenderer` 文本宽度钳制，避免负宽度
+- 公钥解析兼容 PKCS#1 与 SPKI：样本内嵌的是 270 B PKCS#1 RSAPublicKey，
+  早期按 SPKI 解析会在 `AXLicenseClient` 初始化时失败
+- `ready` 同时接受 JSON bool 与 NSNumber 0/1，对齐 `boolValue` 语义
+
+验证：
+- `python -m unittest discover -s pytests -v` → **18/18 PASS**
+- `python tools/swift_syntax_check.py reimpl` → **35 files, 0 structural error**
+- `project.yml` / `Info.plist` / fixtures JSON 解析通过
+
+未完成：
+- Swift/Xcode 本机编译（Windows 无工具链）→ 待 CI 首跑
+- 模拟器/真机截图与触摸透传 → 待设备
+- 内核符号、远程调用、HID 注入 → 设备未越狱，标记 BLOCKED
+
+## 2026-12-10 · P0 目标识别与建档
+
+新增：
+- `TARGET_PROFILE.md`：样本哈希、Info.plist、包结构、段表、签名/权限、保护机制、
+  能力面证据、1.5.3→1.6.0 差异、产品定性（含置信度）
+- `PROJECT.md`：目标、边界、范围分级（MUST/SHOULD/OPTIONAL/NOT NOW/UNCONFIRMED）、
+  阶段状态、ADR、验收口径
+- `ARCHITECTURE.md`：原版架构推断 + 复刻分层架构 + 关键接口 + 状态机 + 帧模型
+- `MODULES.md`：M001–M012 模块表（职责/证据/产物/验收/状态）
+- `TODO.md`：T1–T12 可执行任务与阻塞清单
+
+分析产物（`analysis/`）：
+- `analysis/tools/macho_probe.py`：Mach-O/胖二进制载入命令、段表、cryptid、dylib
+- `analysis/tools/objc_dump.py`：arm64e + chained fixups 的类/方法导出
+- `analysis/tools/class_report.py`：类方法可读化
+- `analysis/tools/dump_cfstr.py`：CFString（UTF-8/UTF-16）导出
+- `analysis/tools/cgbi2png.py`：CgBI PNG 转标准 PNG
+- `analysis/out/`：`macho_probe.json`、`objc_classes.json`、`class_report.txt`、
+  `cfstrings2.txt`、`kw_strings.txt`、`string_diff.txt`、`icon60.png`、`icon76.png`
+
+关键结论：
+- 样本为 ad-hoc 签名的 arm64e 单二进制 App，冒充 `com.apple.music`，`cryptid=0`
+- 自定义保护段 `__AX*` + `AXSLV001` 封条 + `AXIMANF1` 清单 + 加密字符串表
+- 具备 HUD 渲染/交互、授权 probe/notice、XPF 内核符号、异常端口远程调用、HID 注入面
+- 1.6.0 相对 1.5.3：服务端 IP→域名、RSA 公钥轮换、清单加头、116,224 B 差异
+
+未完成：
+- 授权请求字段级格式（待 T1 反编译）
+- 菜单文案全集（待运行时）
+- 内核层真机验证（待设备）

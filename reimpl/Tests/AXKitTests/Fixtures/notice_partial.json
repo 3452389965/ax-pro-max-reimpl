@@ -1,0 +1,5 @@
+{
+  "nonce": "0123456789abcdef0123456789abcdef",
+  "payload": "{\"schema\":1,\"scope\":\"ax.ui.notice\",\"issued_at\":1765000000.0,\"notice\":{\"revision\":4,\"title\":\"部分字段\"}}",
+  "signature": "ueTVae2TIE4y0lyPQFx6sT3Lc/HjGjC2fW1fdk+QSrghOI7hETU2F/Qu5xduHgToh6ORBNm6tHm0tvNzAchLJFqY2jxXno1OBjeQ3H0couRXXSU2WqOEwjcnksQKE1BJqkjzNWm54KXHHleZovUzNHTF3WsqLkyGtZC44mThrQLcaNMj5hePf7VIsRjsEXyqghoRNjmq1owVD2wEsRkar32s3IJk5OGgQ3omwY6jNDRSJX/4q+pQS+rwjNuSk5+YWBVXfMAxSaWmHfi4XAZn1OabzO+mCaNJfhMiCtetWiit7UgRMxlG70/SOCOwWv45RlvUQdvEiTefgx5GqdZpIg=="
+}

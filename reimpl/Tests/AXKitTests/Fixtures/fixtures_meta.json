@@ -1,0 +1,7 @@
+{
+  "app_key": "ak_opus_card_152_20261101",
+  "nonce": "0123456789abcdef0123456789abcdef",
+  "other_nonce": "ffffffffffffffffffffffffffffffff",
+  "issued_at": 1765000000.0,
+  "spki_sha256": "2a88a4a77da3362935693ebe98dbf1647da7c1cdf7c2a578a1766d4b3cc5e01c"
+}

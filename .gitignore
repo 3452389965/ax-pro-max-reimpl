@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# XcodeGen / Xcode build output
+reimpl/app/*.xcodeproj/
+reimpl/app/build/
+reimpl/app/DerivedData/
+
+# Local mock signing key (test-only, regenerated on demand)
+reimpl/tools/mockserver/keys/
+
+# Local test key if a developer chooses to persist one
+reimpl/tools/fixtures/

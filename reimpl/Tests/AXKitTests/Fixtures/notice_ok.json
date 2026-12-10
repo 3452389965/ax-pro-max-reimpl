@@ -1,0 +1,5 @@
+{
+  "nonce": "0123456789abcdef0123456789abcdef",
+  "payload": "{\"schema\":1,\"scope\":\"ax.ui.notice\",\"issued_at\":1765000000.0,\"notice\":{\"revision\":3,\"title\":\"AX Pro Max 1.6.0\",\"badge\":\"NEW\",\"content\":\"复刻版协议联调公告。\",\"button\":\"知道了\"}}",
+  "signature": "xyKvizOwcleUifbN2NRNHLFGnX2th08u4Z6G6UYM06A6E4BXWZ4whLRSua3qj3pRicxKQv4/XllAMGRXXRn0wRABgTnelpFqGLZIctfDInlYP9FwejUxcQ352qr/5Fu1l5FkprdsBZ7qvV0IxqMkjqstI6GiUMFsyxOADQjRyN358taUDfqOSP+bZcbSHEThGgGVMmlZTllhhSUWH47CFSWywTErrEWGhLYXGJVCxMo2s5lukr+ET8beio+Fk8G9Aadfc/2L92V8u2HNkmpMCdXNbNMbkC6n2s6PrT+7KXLbGgMCFAOwk0mcSiNsNLlCBNBq0DTgS/1+hL9bYS9whA=="
+}

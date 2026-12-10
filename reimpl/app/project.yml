@@ -1,0 +1,70 @@
+name: AXProMaxApp
+options:
+  bundleIdPrefix: com.axpro.reimpl
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+packages:
+  AXProMaxKit:
+    path: ..
+targets:
+  AXProMaxApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_NAME: AXProMax
+        PRODUCT_BUNDLE_IDENTIFIER: com.axpro.reimpl
+        MARKETING_VERSION: "1.6.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Support/Info.plist
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_BITCODE: NO
+        ONLY_ACTIVE_ARCH: NO
+    dependencies:
+      - package: AXProMaxKit
+        product: AXKit
+      - package: AXProMaxKit
+        product: AXApp
+  AXKitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ../Tests/AXKitTests
+        excludes:
+          - Fixtures
+    resources:
+      - path: ../Tests/AXKitTests/Fixtures
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.axpro.reimpl.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.9"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+    dependencies:
+      - package: AXProMaxKit
+        product: AXKit
+schemes:
+  AXProMaxApp:
+    build:
+      targets:
+        AXProMaxApp: all
+        AXKitTests: [test]
+    test:
+      config: Debug
+      targets:
+        - AXKitTests
+    run:
+      config: Debug
+    archive:
+      config: Release
