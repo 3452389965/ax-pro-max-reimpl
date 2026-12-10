@@ -36,10 +36,14 @@ public final class AXBootCoordinator {
     private let license: AXLicenseClient
     private let noticeClient: AXNoticeClient
     private let store: AXStore
+    /// 纯本地模式：不发任何网络请求，卡密非空即 ready。
+    /// 由 Info.plist 的 `AXLocalOnly` 控制（默认构建为 true）。
+    private let localOnly: Bool
     private var started = false
 
-    public init(config: AXProtocolConfig, store: AXStore = AXStore()) throws {
+    public init(config: AXProtocolConfig, store: AXStore = AXStore(), localOnly: Bool = false) throws {
         self.store = store
+        self.localOnly = localOnly
         self.license = try AXLicenseClient(config: config)
         self.noticeClient = try AXNoticeClient(config: config, store: store)
     }
@@ -75,6 +79,12 @@ public final class AXBootCoordinator {
     }
 
     private func runProbe() async {
+        if localOnly {
+            store.set(AXLicenseStatus.ok.rawValue, for: .licenseStatus)
+            store.set(Int(Date().timeIntervalSince1970), for: .licenseReadyAt)
+            setPhase(.ready)
+            return
+        }
         setPhase(.probing)
 
         let result = await license.probe()

@@ -47,7 +47,7 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         do {
-            let boot = try AXBootCoordinator(config: makeConfig())
+            let boot = try AXBootCoordinator(config: makeConfig(), localOnly: isLocalOnly)
             self.boot = boot
             boot.onPhaseChange = { [weak hud, weak demo] phase in
                 hud?.hudViewController.apply(phase: phase)
@@ -81,6 +81,11 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
             return .mock(host: host, port: port, publicKeyBase64: key)
         }
         return .original
+    }
+
+    /// `AXLocalOnly` 为 true 时启动不触网：卡密非空即进入 ready。
+    private var isLocalOnly: Bool {
+        (Bundle.main.object(forInfoDictionaryKey: "AXLocalOnly") as? Bool) ?? false
     }
 }
 #endif
