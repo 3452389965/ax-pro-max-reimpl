@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026-12-11 · 修复后 IPA 构建成功（arm64 runner）
+
+- 新增 `.github/workflows/ios-ipa.yml`：只做 XcodeGen + Release archive +
+  打包，`runs-on: macos-15`（arm64），`timeout-minutes: 14`
+- 运行 [48596237526](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48596237526)
+  （commit `17a9a88`）全绿：`ARCHIVE SUCCEEDED`，IPA 121,479 B
+- 产物 `dist/AXProMax-unsigned.ipa`，SHA-256
+  `F7B50F7876D5DE08EE2665DA8DEDE9D869D652441892FA817628B6AE281567EA`
+- 主二进制 328,080 B，SHA-256
+  `A7CFBF6A5C887770DDF1ADC5F5D461F0A7F80108226BA9EF43A3F0E30495EE17`
+- 该构建包含 `2399451` 的公告卡 OK、HUD 标题安全区、Release 去调试叠加层
+  三处修复；`2399451` 的 protocol-tests 已全绿（Swift 31 + Python 23）
+
+待办：
+- 新 IPA 重新用全能签自签安装，复验 OK 按钮、标题安全区、Release 无十字线
+
 ## 2026-12-10 · 真机验证（iPhone 15 Pro / iOS 18.1）与三处修复
 
 真机验证（pymobiledevice3 CoreDevice + HID 真实触摸）：

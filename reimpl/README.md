@@ -69,11 +69,12 @@ python tools/check_fixture_keys.py
   （launch + 8 s 存活校验 + 截图）→ Release archive → 上传
   `AXProMax-unsigned-ipa` / `AXProMax-simulator-launch` artifact
 
-最近一次全绿：run
-[48566090122](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48566090122)，
-commit `5fa07f2`。产物 `dist/AXProMax-unsigned.ipa`（121,873 B，SHA-256
-`CDC7127B…4AFFB817`），bundle `com.axpro.reimpl` 1.6.0，thin arm64，未签名，
-用全能签自签后安装；模拟器启动截图在 `dist/shot/simulator-launch.png`。
+修复后的最终产物：run
+[48596237526](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48596237526)
+（`ios-ipa` 短流程，`macos-15` arm64），commit `17a9a88`。产物
+`dist/AXProMax-unsigned.ipa`（121,479 B，SHA-256 `F7B50F78…281567EA`），
+bundle `com.axpro.reimpl` 1.6.0，thin arm64，未签名，用全能签自签后安装；
+模拟器启动截图在 `dist/shot/simulator-launch.png`。
 
 ### 真机联调（Windows + USB）
 

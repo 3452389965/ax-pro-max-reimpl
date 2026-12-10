@@ -146,38 +146,39 @@ PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，s
 HUD/菜单为结构级复刻，像素与交互一致性仍需与原版截图对照；设备侧
 内核/HID 能力未实现。
 
-## 6. CI 构建与产物验证（2026-12-10 14:31 完成）
+## 6. CI 构建与产物验证（2026-12-11 00:43 完成）
 
-运行：[48566090122](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48566090122)，
-commit `5fa07f2`，两个 job 均 `success`。
+最终产物运行：[48596237526](https://github.com/3452389965/ax-pro-max-reimpl/actions/runs/48596237526)
+（`ios-ipa` 短流程，`macos-15` arm64），commit `17a9a88`，job `success`。
+该 commit 包含 `2399451` 的三处真机修复。
 
 | 阶段 | 命令 | 结果 |
 | --- | --- | --- |
 | SPM 单测 | `swift test`（macos-15-intel / Xcode 16.4） | Executed 31 tests, 0 failures |
 | fixture 公钥一致性 | `python3 tools/check_fixture_keys.py` | success |
 | Python 参考实现 | `python -m unittest discover -s pytests -v` | Ran 23 tests, OK |
-| 模拟器单测 | `xcodebuild test`（iPhone simulator, x86_64） | Executed 33 tests, 0 failures, TEST SUCCEEDED |
+| 模拟器单测 | `xcodebuild test`（iPhone simulator, x86_64，run 48566090122） | Executed 33 tests, 0 failures, TEST SUCCEEDED |
 | 启动冒烟 | `simctl install` + `simctl launch` + 8 s 后 `launchctl list` | 进程存活；截图 2,941,725 B |
-| Release 归档 | `xcodebuild archive`（generic/platform=iOS） | ARCHIVE SUCCEEDED |
-| 打包 | `zip -qry AXProMax-unsigned.ipa Payload` | 121,873 B |
+| Release 归档 | `xcodebuild archive`（generic/platform=iOS，arm64 runner） | ARCHIVE SUCCEEDED |
+| 打包 | `zip -qry AXProMax-unsigned.ipa Payload` | 121,479 B |
 
 产物核对：
 
 | 项 | 值 |
 | --- | --- |
-| 本地文件 | `dist/AXProMax-unsigned.ipa`（artifact `16416158688`） |
-| SHA-256 | `CDC7127B016FCEC4F1AA904E35325C2CD898600564BDE11005ECD5DD4AFFB817` |
-| 主二进制 | `Payload/AXProMax.app/AXProMax`，328,256 B，SHA-256 `2EE7972ACD8C0701708C222C8ECC34BB6ABC784CF122C4A4D3C2352116AACF7D` |
+| 本地文件 | `dist/AXProMax-unsigned.ipa`（artifact `16428363432`） |
+| SHA-256 | `F7B50F7876D5DE08EE2665DA8DEDE9D869D652441892FA817628B6AE281567EA` |
+| 主二进制 | `Payload/AXProMax.app/AXProMax`，328,080 B，SHA-256 `A7CFBF6A5C887770DDF1ADC5F5D461F0A7F80108226BA9EF43A3F0E30495EE17` |
 | Bundle ID / 版本 | `com.axpro.reimpl` / 1.6.0 (1) |
 | 最低系统 | iOS 16.0；`UIDeviceFamily` 1,2 |
 | 架构 | thin arm64（`0x0100000C`，subtype 0） |
 | 签名状态 | 无 `_CodeSignature`、无 `embedded.mobileprovision`（unsigned，需自签） |
 | 启动截图 | `dist/shot/simulator-launch.png`（artifact `16416223544`） |
 
-启动截图内容：顶部 `AX HUD · REIMPL`，授权横幅“正在校验授权…”，
+模拟器启动截图内容：顶部 `AX HUD · REIMPL`，授权横幅“正在校验授权…”，
 演示页 “AX Pro Max / 功能复刻 · HUD 宿主演示 / 切换 HUD 菜单”。说明
-App 在模拟器上可启动并完成首屏渲染；iOS 18.1 真机（未越狱）上的安装、
-触摸透传与旋转 `[运行时未验证]`，需自签安装后补设备日志。
+App 在模拟器上可启动并完成首屏渲染；iOS 18.1 真机（未越狱）的安装、启动、
+触摸与菜单交互见第 7 节，旋转与像素级对照仍未验证。
 
 ## 7. 真机验证（iPhone 15 Pro / iOS 18.1 / 未越狱）
 
