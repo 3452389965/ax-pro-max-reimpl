@@ -194,7 +194,7 @@ python reimpl\tools\gen_fixtures.py
 | iOS | 16.0+ | `Package.swift` / `project.yml` |
 | 构建 | Xcode 15+、Swift 5.9、XcodeGen | CI 用 `macos-14` |
 | Python | 3.10+（实测 3.14.6） | `cryptography` 49.0.0 |
-| CI | GitHub Actions `macos-14` | `.github/workflows/ios.yml` |
+| CI | GitHub Actions `macos-15-intel` | `.github/workflows/ios.yml` |
 
 ## 10. 许可与边界
 

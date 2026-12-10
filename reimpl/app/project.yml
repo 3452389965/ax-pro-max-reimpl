@@ -21,7 +21,7 @@ targets:
         MARKETING_VERSION: "1.6.0"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: Support/Info.plist
-        SWIFT_VERSION: "5.9"
+        SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
@@ -47,7 +47,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.axpro.reimpl.tests
         GENERATE_INFOPLIST_FILE: YES
-        SWIFT_VERSION: "5.9"
+        SWIFT_VERSION: "5.0"
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
