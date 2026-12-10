@@ -153,6 +153,9 @@ PKCS#1 公钥直接传给 `--pubkey` 也能完成解析（仅网络层失败，s
 （`ios-ipa` 短流程，`macos-15` arm64），commit `17a9a88`，job `success`。
 该 commit 包含 `2399451` 的三处真机修复。
 
+> 本节记录的是第二次构建；其后 `dbc252f` 的构建 48603951697 追加了公告已读
+> 持久化，产物与哈希见 §7.6，真机最终安装的是后者。
+
 | 阶段 | 命令 | 结果 |
 | --- | --- | --- |
 | SPM 单测 | `swift test`（macos-15-intel / Xcode 16.4） | Executed 31 tests, 0 failures |
