@@ -58,6 +58,7 @@ final class AXHUDCanvasView: UIView {
     }
 
     private func drawReferenceOverlay() {
+        #if DEBUG
         guard bounds.width > 0, bounds.height > 0 else { return }
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
         let tint = UIColor(red: 0.35, green: 0.78, blue: 1, alpha: 0.55)
@@ -75,12 +76,14 @@ final class AXHUDCanvasView: UIView {
             color: tint,
             width: 1
         )
+        let topInset = max(safeAreaInsets.top, window?.safeAreaInsets.top ?? 0)
         renderer.text(
             "AX HUD · REIMPL",
-            at: CGPoint(x: 16, y: 14),
+            at: CGPoint(x: 16, y: max(14, topInset + 4)),
             fontSize: 11,
             color: UIColor(white: 1, alpha: 0.35)
         )
+        #endif
     }
 
     private func startDisplayLink() {

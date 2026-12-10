@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 2026-12-10 · 真机验证（iPhone 15 Pro / iOS 18.1）与三处修复
+
+真机验证（pymobiledevice3 CoreDevice + HID 真实触摸）：
+- 启动 `com.axpro.reimpl`，无 mock 时 probe 超时 → 横幅 60，
+  `ax.license.status = 60`
+- 注入 `AX_MOCK_*` 环境变量并允许本地网络后重试 → 菜单 + 公告卡，
+  `ax.license.status = 0`、`ax.notice.revision = 3`、notice payload 落盘
+- 收起/悬浮球展开、页签切换、开关持久化、滑块拖拽（1.00 → 1.22）全部通过
+
+修复：
+- `AXMenuViewController`：公告卡 `onTap` 从未接线，点 OK 无反应；现在隐藏
+  卡片并 `rebuild()`
+- `AXHUDViewController`：HUD 标题固定 y=14 被状态栏遮挡；改为
+  `safeAreaInsets.top + 4`
+- `AXHUDViewController`：Release 包仍绘制调试十字线；参考叠加层收进
+  `#if DEBUG`
+
+验证：
+- `python -m unittest discover -s pytests -q` → Ran 23 tests, OK
+- `python tools/swift_syntax_check.py .` → 36 files, 0 structural error
+- 真机截图：`dist/device-launch.png`、`device-mock-ok.png`、
+  `device-collapsed.png`、`device-reopen.png`、`device-tab-skill.png`、
+  `device-toggle-off.png`、`device-relaunch.png`、`device-zoom.png`
+
+待办：
+- 重新构建 IPA → 全能签重签 → 真机复验 OK 按钮、标题安全区、Release 无十字线
+
 ## 2026-12-10 · 模拟器启动冒烟与截图证据
 
 新增：

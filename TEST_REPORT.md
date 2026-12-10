@@ -178,3 +178,63 @@ commit `5fa07f2`，两个 job 均 `success`。
 演示页 “AX Pro Max / 功能复刻 · HUD 宿主演示 / 切换 HUD 菜单”。说明
 App 在模拟器上可启动并完成首屏渲染；iOS 18.1 真机（未越狱）上的安装、
 触摸透传与旋转 `[运行时未验证]`，需自签安装后补设备日志。
+
+## 7. 真机验证（iPhone 15 Pro / iOS 18.1 / 未越狱）
+
+设备与工具链：
+
+| 项 | 值 |
+| --- | --- |
+| 设备 | iPhone16,1（iPhone 15 Pro），iOS 18.1（22B83），arm64e |
+| UDID | `00008130-0014356C228A001C` |
+| 安装方式 | 全能签自签，bundle `com.axpro.reimpl` 1.6.0 |
+| 控制通道 | `pymobiledevice3` + CoreDevice（Developer Mode 已开，DDI 已挂载） |
+| Mock 服务端 | `reimpl/tools/mockserver/server.py --host 0.0.0.0 --port 8765`（PC `192.168.1.6`） |
+
+### 7.1 启动与授权失败路径
+
+- `core-device launch-application com.axpro.reimpl` → PID 1917，进程存活
+- 首次启动无 mock：横幅 `授权服务不可用 / 授权服务超时（60）`，重试按钮可用
+- 设备 UserDefaults 实测：`ax.license.status = 60`
+- 截图：`dist/device-launch.png`
+
+### 7.2 授权成功路径（真实 probe + notice + 验签）
+
+通过 `launch-application --env` 注入 `AX_MOCK_HOST/AX_MOCK_PORT/AX_MOCK_PUBKEY`，
+首次连接触发系统“查找本地网络中的设备”权限框，点“允许”后点“重试”：
+
+- HUD 菜单展开，7 页页签可见，公告卡显示 `AX Pro Max 1.6.0 [NEW]`
+- 设备 UserDefaults 实测：
+
+```json
+{
+  "ax.license.status": 0,
+  "ax.license.ready_at": 1796914998,
+  "ax.notice.revision": 3,
+  "ax.notice.payload": "{\"schema\":1,\"scope\":\"ax.ui.notice\",...}"
+}
+```
+
+- 截图：`dist/device-mock-ok.png`
+
+### 7.3 交互验证（CoreDevice HID 真实触摸）
+
+| 操作 | 结果 | 证据 |
+| --- | --- | --- |
+| 点“收起” | 菜单收起，右下出现 AX 悬浮球 | `device-collapsed.png` |
+| 点 AX 悬浮球 | 菜单重新展开 | `device-reopen.png` |
+| 点“技能”页签 | 页签选中态与内容切换 | `device-tab-skill.png` |
+| 关“录屏遮挡” | 开关变灰，`ax.menu.item.capture = 0.0` | `device-toggle-off.png` |
+| 杀进程重启 | 开关仍为关，probe 再次成功 | `device-relaunch.png` |
+| 拖动“界面缩放” 1.00 → 1.22 | 数值与滑块同步，`ax.menu.item.scale = 1.2162` | `device-zoom.png` |
+
+### 7.4 真机发现并修复的问题
+
+| 问题 | 证据 | 修复 |
+| --- | --- | --- |
+| 公告卡“OK”点了不消失 | `onTap` 从未赋值 | `AXMenuViewController` 在 `viewDidLoad` 接线：隐藏卡片并 `rebuild()` |
+| HUD 标题被状态栏时间遮挡 | 截图左上角 `AX HUD · REIMPL` 与 `22:46` 重叠 | 标题 y 改为 `safeAreaInsets.top + 4` |
+| Release 包仍绘制调试十字线 | 截图中心十字穿过演示标题 | 参考叠加层整体收进 `#if DEBUG` |
+
+修复后本地校验：`Ran 23 tests ... OK`、`checked 36 Swift files, 0 structural error(s)`；
+新 IPA 需重新自签安装后复验上述三项。

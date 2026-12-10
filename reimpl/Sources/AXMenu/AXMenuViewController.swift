@@ -56,6 +56,11 @@ public final class AXMenuViewController: UIViewController {
         ])
 
         noticeCard.isHidden = true
+        noticeCard.onTap = { [weak self] _ in
+            guard let self else { return }
+            self.noticeCard.isHidden = true
+            self.rebuild()
+        }
         rebuild()
     }
 

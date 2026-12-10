@@ -75,6 +75,22 @@ commit `5fa07f2`。产物 `dist/AXProMax-unsigned.ipa`（121,873 B，SHA-256
 `CDC7127B…4AFFB817`），bundle `com.axpro.reimpl` 1.6.0，thin arm64，未签名，
 用全能签自签后安装；模拟器启动截图在 `dist/shot/simulator-launch.png`。
 
+### 真机联调（Windows + USB）
+
+`pymobiledevice3` 可直接走 CoreDevice 控制已连接设备（需 Developer Mode）：
+
+```powershell
+python -m pymobiledevice3 mounter auto-mount
+python -m pymobiledevice3 developer core-device launch-application com.axpro.reimpl `
+  --env AX_MOCK_HOST=192.168.1.6 --env AX_MOCK_PORT=8765 `
+  --env AX_MOCK_PUBKEY=<SPKI base64>
+python -m pymobiledevice3 developer core-device hid tap 0.5 0.55
+python -m pymobiledevice3 developer dvt screenshot dist/device.png
+```
+
+真机实测（iPhone 15 Pro / iOS 18.1）：probe 成功 → 菜单 + 公告卡；收起/悬浮球、
+页签、开关持久化、滑块拖拽均通过。截图与记录见 `TEST_REPORT.md` 第 7 节。
+
 ### Mock 服务端
 
 ```powershell
