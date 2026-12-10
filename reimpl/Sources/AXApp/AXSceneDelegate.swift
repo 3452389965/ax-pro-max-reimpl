@@ -48,6 +48,12 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
             boot.onNotice = { [weak hud] notice in
                 hud?.hudViewController.show(notice: notice)
             }
+            hud.hudViewController.onNoticeAcknowledged = { [weak self] revision in
+                guard let self else { return }
+                Task { @MainActor in
+                    self.boot?.acknowledgeNotice(revision)
+                }
+            }
             Task { @MainActor in
                 await boot.start()
             }

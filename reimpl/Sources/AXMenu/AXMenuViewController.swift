@@ -10,6 +10,9 @@ public final class AXMenuViewController: UIViewController {
     private let noticeCard = AXNoticeCardView(frame: .zero)
     private var currentPage = 0
 
+    /// Fires after the card button is tapped, with the acknowledged revision.
+    public var onNoticeAcknowledged: ((Int) -> Void)?
+
     public init(model: AXMenuModel = AXMenuModel()) {
         self.model = model
         super.init(nibName: nil, bundle: nil)
@@ -56,10 +59,11 @@ public final class AXMenuViewController: UIViewController {
         ])
 
         noticeCard.isHidden = true
-        noticeCard.onTap = { [weak self] _ in
+        noticeCard.onTap = { [weak self] notice in
             guard let self else { return }
             self.noticeCard.isHidden = true
             self.rebuild()
+            self.onNoticeAcknowledged?(notice.revision)
         }
         rebuild()
     }

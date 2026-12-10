@@ -1,3 +1,4 @@
+# Unsigned device IPA (macos-15 arm64 runner; the Intel pool starves).
 name: ios-ipa
 
 on:

@@ -70,13 +70,30 @@ public final class AXBootCoordinator {
         do {
             let fetched = try await noticeClient.fetch()
             notice = fetched
-            onNotice?(fetched)
+            if shouldPresent(fetched) {
+                onNotice?(fetched)
+            }
         } catch {
             if let cached = cachedNotice() {
                 notice = cached
-                onNotice?(cached)
+                if shouldPresent(cached) {
+                    onNotice?(cached)
+                }
             }
         }
+    }
+
+    /// The launch card stays hidden once its revision has been acknowledged
+    /// with the card button. The original binary keys the same state per app
+    /// version (`AX.Opus.LaunchNotice.Card.1.6.0`, ref 0x10111d8c8); the exact
+    /// value shape is `[静态推断]`, so the reimplementation stores the
+    /// acknowledged revision under its own key.
+    private func shouldPresent(_ notice: AXNotice) -> Bool {
+        notice.revision > store.integer(.noticeDismissed)
+    }
+
+    public func acknowledgeNotice(_ revision: Int) {
+        store.set(revision, for: .noticeDismissed)
     }
 
     private func cachedNotice() -> AXNotice? {

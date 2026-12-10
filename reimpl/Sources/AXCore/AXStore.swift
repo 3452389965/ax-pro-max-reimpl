@@ -7,6 +7,7 @@ public final class AXStore {
         case licenseReadyAt = "ax.license.ready_at"
         case noticeRevision = "ax.notice.revision"
         case noticePayload = "ax.notice.payload"
+        case noticeDismissed = "ax.notice.dismissed"
         case themeSettings = "ax.hud.theme"
         case menuSettings = "ax.hud.menu"
     }
