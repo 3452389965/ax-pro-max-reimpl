@@ -106,9 +106,9 @@ static UILabel *AXMakeLabel(NSString *text, CGFloat size, UIFontWeight weight, U
 
         NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
         [center addObserver:self selector:@selector(sceneChanged:)
-                       name:UIWindowSceneDidActivateNotification object:nil];
+                       name:UISceneDidActivateNotification object:nil];
         [center addObserver:self selector:@selector(sceneChanged:)
-                       name:UIWindowSceneDidDisconnectNotification object:nil];
+                       name:UISceneDidDisconnectNotification object:nil];
         [center addObserver:self selector:@selector(appBecameActive:)
                        name:UIApplicationDidBecomeActiveNotification object:nil];
         [center addObserver:self selector:@selector(orientationChanged:)
