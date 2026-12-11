@@ -170,6 +170,8 @@ public final class AXHUDViewController: UIViewController {
     private var menuVisible = false
     private var compact = false
     private var phase: AXBootPhase = .idle
+    /// 用户拖过的球位置；nil 表示用默认的右下角锚点。
+    private var ballAnchorOverride: CGPoint?
 
     public var onRetry: (() -> Void)?
     public var onNoticeAcknowledged: ((Int) -> Void)?
@@ -324,6 +326,9 @@ public final class AXHUDViewController: UIViewController {
         compactButton.layer.cornerRadius = 28
         compactButton.isHidden = true
         compactButton.addTarget(self, action: #selector(expandMenu), for: .touchUpInside)
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(dragBall(_:)))
+        pan.maximumNumberOfTouches = 1
+        compactButton.addGestureRecognizer(pan)
         view.addSubview(compactButton)
     }
 
@@ -340,10 +345,11 @@ public final class AXHUDViewController: UIViewController {
     private func layoutHUD() {
         geometry.screenBounds = view.bounds
         geometry.safeInsets = view.safeAreaInsets
-        geometry.compactAnchor = CGPoint(
+        let defaultAnchor = CGPoint(
             x: view.bounds.maxX - geometry.compactSize.width - 16 - view.safeAreaInsets.right,
             y: view.bounds.maxY - geometry.compactSize.height - 72 - view.safeAreaInsets.bottom
         )
+        geometry.compactAnchor = ballAnchorOverride.map(clampedBallAnchor) ?? defaultAnchor
         geometry.mode = compact ? .compact : .full
 
         canvas.frame = view.bounds
@@ -399,6 +405,25 @@ public final class AXHUDViewController: UIViewController {
 
     @objc private func retryTapped() {
         onRetry?()
+    }
+
+    /// 把球位置夹在安全区内，避免拖到刘海/圆角/底条下面找不回来。
+    private func clampedBallAnchor(_ anchor: CGPoint) -> CGPoint {
+        let size = geometry.compactSize
+        let minX = view.safeAreaInsets.left + 6
+        let maxX = max(minX, view.bounds.maxX - size.width - 6 - view.safeAreaInsets.right)
+        let minY = view.safeAreaInsets.top + 6
+        let maxY = max(minY, view.bounds.maxY - size.height - 6 - view.safeAreaInsets.bottom)
+        return CGPoint(x: min(max(minX, anchor.x), maxX), y: min(max(minY, anchor.y), maxY))
+    }
+
+    /// 悬浮球拖动。原版的球是可拖的；点按仍然走 `expandMenu`。
+    @objc private func dragBall(_ pan: UIPanGestureRecognizer) {
+        let delta = pan.translation(in: view)
+        pan.setTranslation(.zero, in: view)
+        let base = ballAnchorOverride ?? geometry.compactAnchor
+        ballAnchorOverride = clampedBallAnchor(CGPoint(x: base.x + delta.x, y: base.y + delta.y))
+        layoutHUD()
     }
 }
 #endif

@@ -33,7 +33,7 @@ public final class AXSceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         // 悬浮球几何参数：菜单里的直径 / 不透明度直接驱动 HUD 窗口内的球。
-        hud.hudViewController.onMenuItemChanged = { item in
+        hud.hudViewController.onMenuItemChanged = { [weak hud] item in
             switch item.id {
             case "ball.size", "ball.alpha":
                 hud?.hudViewController.applyBallPreferences()

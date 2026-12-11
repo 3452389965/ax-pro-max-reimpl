@@ -9,7 +9,10 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-14
+    # macos-14 这个 label 已被 GitHub 退役：job 会在 3 秒内 cancelled，
+    # annotation 是 "The configuration 'macos-14-arm64-us-default' is not supported"。
+    # 现在只有 macos-15 / macos-15-intel 能真正拿到 arm64 runner。
+    runs-on: macos-15
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
