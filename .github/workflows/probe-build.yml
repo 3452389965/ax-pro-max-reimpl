@@ -1,0 +1,31 @@
+name: probe-build
+
+# Builds the M011 first-ring probe as an unsigned IPA.  The operator signs it
+# with 全能签 and installs; the app prints socket/fileport/syscall(336) results
+# on screen and in Documents/probe.log.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "reimpl/exploit/probe/**"
+      - ".github/workflows/probe-build.yml"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build unsigned IPA
+        run: |
+          set -euxo pipefail
+          bash reimpl/exploit/probe/build.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Probe-ipa
+          path: build-probe/Probe.ipa
+          if-no-files-found: error
