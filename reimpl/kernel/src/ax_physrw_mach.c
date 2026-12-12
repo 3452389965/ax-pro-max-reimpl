@@ -39,6 +39,10 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOSurface/IOSurface.h>
 
+/* Private IOSurface SPI used by the original at 0x10051135c; it is exported by
+ * IOSurface.framework but absent from the public SDK headers. */
+extern kern_return_t IOSurfacePrefetchPages(IOSurfaceRef surface);
+
 #if defined(__has_include)
 #  if __has_include(<sys/fileport.h>)
 #    include <sys/fileport.h>
