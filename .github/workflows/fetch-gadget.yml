@@ -20,11 +20,31 @@ jobs:
     steps:
       - name: Download gadget
         run: |
-          set -euxo pipefail
+          set -euo pipefail
           V="${{ github.event.inputs.version || '17.22.2' }}"
-          curl -fL --retry 3 -o gadget.dylib.gz \
-            "https://github.com/frida/frida/releases/download/${V}/frida-gadget-${V}-ios-arm64.dylib.gz"
-          gunzip -f gadget.dylib.gz
+          echo "version=$V"
+          curl -fsSL --retry 3 "https://api.github.com/repos/frida/frida/releases/tags/${V}" -o rel.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("rel.json"))
+          for a in d["assets"]:
+              print(a["name"], a["browser_download_url"])
+          PY
+          URL=$(python3 - <<'PY'
+          import json
+          d = json.load(open("rel.json"))
+          cands = [a for a in d["assets"] if "gadget" in a["name"] and "ios" in a["name"]]
+          cands.sort(key=lambda a: (0 if "arm64" in a["name"] else 1, len(a["name"])))
+          print(cands[0]["browser_download_url"] if cands else "")
+          PY
+          )
+          test -n "$URL" || { echo "no ios gadget asset"; exit 1; }
+          echo "picked=$URL"
+          case "$URL" in
+            *.gz)  curl -fL --retry 3 -o pkg "$URL"; gunzip -c pkg > gadget.dylib ;;
+            *.xz)  curl -fL --retry 3 -o pkg "$URL"; unxz -c pkg > gadget.dylib ;;
+            *)     curl -fL --retry 3 -o gadget.dylib "$URL" ;;
+          esac
           ls -l gadget.dylib
           file gadget.dylib
           shasum -a 256 gadget.dylib
