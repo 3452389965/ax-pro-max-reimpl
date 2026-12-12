@@ -1,0 +1,36 @@
+name: fetch-gadget
+
+# The Windows workstation cannot reach github.com/releases over TLS, so the
+# FridaGadget dylib is fetched on a runner and pulled back as an artifact.
+# Used to instrument the *original* AX Pro Max binary (cryptid = 0) on the
+# non-jailed device.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "frida version"
+        required: false
+        default: "17.22.2"
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download gadget
+        run: |
+          set -euxo pipefail
+          V="${{ github.event.inputs.version || '17.22.2' }}"
+          curl -fL --retry 3 -o gadget.dylib.gz \
+            "https://github.com/frida/frida/releases/download/${V}/frida-gadget-${V}-ios-arm64.dylib.gz"
+          gunzip -f gadget.dylib.gz
+          ls -l gadget.dylib
+          file gadget.dylib
+          shasum -a 256 gadget.dylib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frida-gadget
+          path: gadget.dylib
+          if-no-files-found: error
